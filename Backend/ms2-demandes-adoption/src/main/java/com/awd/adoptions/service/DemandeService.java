@@ -1,5 +1,8 @@
 package com.awd.adoptions.service;
 
+import com.awd.adoptions.client.AnimalClient;
+import com.awd.adoptions.client.AnimalDto;
+import com.awd.adoptions.client.StatutAnimalRequest;
 import com.awd.adoptions.common.exception.BadRequestException;
 import com.awd.adoptions.common.exception.ConflictException;
 import com.awd.adoptions.common.exception.ResourceNotFoundException;
@@ -36,9 +39,13 @@ public class DemandeService {
 
     private final DemandeAdoptionRepository repository;
     private final AdoptionMapper mapper;
+    private final AnimalClient animalClient;
 
     public DemandeResponse creer(DemandeRequest request) {
-        // TODO S6 : appeler MS1 (GET /api/animaux/{id}) pour vérifier que l'animal est DISPONIBLE
+        AnimalDto animal = animalClient.getAnimal(request.animalId());
+        if (!"DISPONIBLE".equals(animal.statut())) {
+            throw new ConflictException("L'animal n'est pas disponible (statut : " + animal.statut() + ")");
+        }
         if (repository.existsByAnimalIdAndClientIdAndStatutIn(
                 request.animalId(), request.clientId(), STATUTS_ACTIFS)) {
             throw new ConflictException("Une demande active existe déjà pour cet animal");
@@ -80,7 +87,10 @@ public class DemandeService {
         if (cible == ACCEPTEE || cible == REFUSEE) {
             demande.setDateDecision(LocalDateTime.now());
         }
-        // TODO S6 : si FINALISEE, appeler MS1 (PATCH statut ADOPTE) avant d'enregistrer
+        if (cible == FINALISEE) {
+            animalClient.changerStatut(demande.getAnimalId(),
+                    new StatutAnimalRequest("ADOPTE", "Adoption finalisée (demande " + id + ")"));
+        }
         // TODO S7 : publier l'événement correspondant
         demande.setStatut(cible);
         return mapper.toResponse(repository.save(demande));

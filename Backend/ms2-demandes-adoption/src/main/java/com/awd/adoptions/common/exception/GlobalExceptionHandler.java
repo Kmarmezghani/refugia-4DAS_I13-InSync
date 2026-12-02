@@ -1,5 +1,7 @@
 package com.awd.adoptions.common.exception;
 
+import feign.FeignException;
+import feign.RetryableException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,5 +48,14 @@ public class GlobalExceptionHandler {
         ErrorResponse body = new ErrorResponse(LocalDateTime.now(), status.value(),
                 status.getReasonPhrase(), message, req.getRequestURI());
         return ResponseEntity.status(status).body(body);
+    }
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> unavailable(ServiceUnavailableException e, HttpServletRequest req) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), req);
+    }
+
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<ErrorResponse> feignDown(Exception e, HttpServletRequest req) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service Animaux indisponible", req);
     }
 }
