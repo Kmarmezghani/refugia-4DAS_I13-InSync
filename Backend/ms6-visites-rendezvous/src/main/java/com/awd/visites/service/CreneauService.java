@@ -7,8 +7,11 @@ import com.awd.visites.dto.CreneauLotRequest;
 import com.awd.visites.dto.CreneauRequest;
 import com.awd.visites.dto.CreneauResponse;
 import com.awd.visites.entity.Creneau;
+import com.awd.visites.entity.StatutVisite;
+import com.awd.visites.entity.Visite;
 import com.awd.visites.mapper.CreneauMapper;
 import com.awd.visites.repository.CreneauRepository;
+import com.awd.visites.repository.VisiteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,7 @@ import java.util.List;
 public class CreneauService {
 
     private final CreneauRepository creneauRepository;
+    private final VisiteRepository visiteRepository;
     private final CreneauMapper mapper;
 
     @Transactional
@@ -67,8 +71,16 @@ public class CreneauService {
         verifierHeures(request.heureDebut(), request.heureFin());
         Creneau creneau = trouver(id);
 
+        boolean horaireModifie = !creneau.getDate().equals(request.date())
+                || !creneau.getHeureDebut().equals(request.heureDebut())
+                || !creneau.getHeureFin().equals(request.heureFin());
+
         int reservees = creneau.getCapacite() - creneau.getPlacesRestantes();
-        if (request.capacite() < reservees) {
+        if (horaireModifie) {
+            // Changer la date ou l'heure annule les visites déjà réservées sur ce créneau
+            annulerVisites(id, "Créneau modifié");
+            reservees = 0;
+        } else if (request.capacite() < reservees) {
             throw new ConflictException("La capacité ne peut pas être inférieure aux places déjà réservées (" + reservees + ")");
         }
         creneau.setDate(request.date());
@@ -81,7 +93,19 @@ public class CreneauService {
 
     @Transactional
     public void supprimer(Long id) {
-        creneauRepository.delete(trouver(id));
+        Creneau creneau = trouver(id);
+        annulerVisites(id, "Créneau supprimé");
+        creneauRepository.delete(creneau);
+    }
+
+    private void annulerVisites(Long creneauId, String motif) {
+        List<Visite> visites = visiteRepository.findByCreneauIdAndStatut(creneauId, StatutVisite.CONFIRMEE);
+        for (Visite visite : visites) {
+            visite.setStatut(StatutVisite.ANNULEE);
+            visite.setMotifAnnulation(motif);
+        }
+        visiteRepository.saveAll(visites);
+        // TODO (plus tard) : publier VisiteAnnulée pour chaque visite annulée.
     }
 
     private Creneau trouver(Long id) {

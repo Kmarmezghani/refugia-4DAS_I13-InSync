@@ -4,6 +4,7 @@ import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
 import com.awd.visites.dto.VisiteRequest;
 import com.awd.visites.dto.VisiteResponse;
+import com.awd.visites.entity.Creneau;
 import com.awd.visites.entity.StatutVisite;
 import com.awd.visites.entity.Visite;
 import com.awd.visites.mapper.VisiteMapper;
@@ -25,11 +26,15 @@ public class VisiteService {
 
     @Transactional
     public VisiteResponse creer(VisiteRequest request) {
-        if (!creneauRepository.existsById(request.creneauId())) {
-            throw new ResourceNotFoundException("Créneau introuvable : " + request.creneauId());
+        Creneau creneau = creneauRepository.findById(request.creneauId())
+                .orElseThrow(() -> new ResourceNotFoundException("Créneau introuvable : " + request.creneauId()));
+        if (creneau.getPlacesRestantes() <= 0) {
+            throw new ConflictException("Ce créneau est complet");
         }
-        // TODO (plus tard) : vérifier l'animal auprès de MS1 (Feign), réserver une place
-        // du créneau (409 si complet), publier l'événement VisiteCréée.
+        creneau.reserverPlace();
+        creneauRepository.save(creneau);
+        // TODO (plus tard) : vérifier l'animal auprès de MS1 (Feign) avant de réserver,
+        // et publier l'événement VisiteCréée.
         Visite visite = visiteRepository.save(mapper.toEntity(request));
         return mapper.toResponse(visite);
     }
@@ -55,10 +60,14 @@ public class VisiteService {
         if (visite.getStatut() != StatutVisite.CONFIRMEE) {
             throw new ConflictException("Seule une visite confirmée peut être annulée");
         }
-        // TODO (plus tard) : règle des 24 h, libérer la place, événement VisiteAnnulée.
+        // TODO (plus tard) : règle des 24 h pour un visiteur (avec Keycloak), événement VisiteAnnulée.
         visite.setStatut(StatutVisite.ANNULEE);
         visite.setMotifAnnulation(motif);
         visiteRepository.save(visite);
+        creneauRepository.findById(visite.getCreneauId()).ifPresent(creneau -> {
+            creneau.libererPlace();
+            creneauRepository.save(creneau);
+        });
     }
 
     @Transactional
