@@ -40,4 +40,13 @@ public class FamilleService {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Famille introuvable avec l'id : " + id));
     }
+    public FamilleAccueil changerStatut(Long id, StatutFamille statut) {
+        FamilleAccueil famille = getFamilleById(id); // 404 if not found
+        if (famille.getStatut() == statut) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Statut déjà " + statut); // 409
+        }
+        famille.setStatut(statut);
+        return repository.save(famille);
+    }
 }
