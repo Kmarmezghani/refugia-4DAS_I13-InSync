@@ -1,4 +1,4 @@
 package com.awd.visites.client;
 
-public class AnimalDto {
+public record AnimalDto(Long id, String nom, String espece, String statut) {
 }

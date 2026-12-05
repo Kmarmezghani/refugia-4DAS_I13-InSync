@@ -17,4 +17,6 @@ public interface VisiteRepository extends JpaRepository<Visite, Long> {
     List<Visite> findByAnimalId(Long animalId);
 
     List<Visite> findByVisiteurIdAndAnimalId(Long visiteurId, Long animalId);
+
+    List<Visite> findByAnimalIdAndStatut(Long animalId, StatutVisite statut);
 }
