@@ -32,26 +32,26 @@ public class DonController {
     @GetMapping
     @Operation(summary = "Lister et filtrer les dons")
     public List<DonResponse> rechercher(@RequestParam(required = false) Long animalId,
-                                        @RequestParam(required = false) Long donateurId) {
+                                        @RequestParam(required = false) String donateurId) {
         return donService.rechercher(animalId, donateurId);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Détail d'un don")
-    public DonResponse getById(@PathVariable Long id) {
+    public DonResponse getById(@PathVariable String id) {
         return donService.getById(id);
     }
 
     @PostMapping("/{id}/paiements")
     @Operation(summary = "Payer un don en attente")
-    public ResponseEntity<PaiementResponse> payer(@PathVariable Long id,
+    public ResponseEntity<PaiementResponse> payer(@PathVariable String id,
                                                   @Valid @RequestBody PaiementDonRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(donService.payerDon(id, req));
     }
 
     @PatchMapping("/{id}/annuler")
     @Operation(summary = "Annuler un don")
-    public DonResponse annuler(@PathVariable Long id) {
+    public DonResponse annuler(@PathVariable String id) {
         return donService.annuler(id);
     }
 }

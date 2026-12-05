@@ -20,7 +20,7 @@ public class RecuController {
 
     @GetMapping("/{paiementId}/recu")
     @Operation(summary = "Récupérer le reçu d'un paiement")
-    public RecuResponse getRecu(@PathVariable Long paiementId) {
+    public RecuResponse getRecu(@PathVariable String paiementId) {
         return paiementService.getRecuDuPaiement(paiementId);
     }
 }

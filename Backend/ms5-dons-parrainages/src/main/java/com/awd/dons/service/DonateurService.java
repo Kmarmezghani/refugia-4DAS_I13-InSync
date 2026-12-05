@@ -8,7 +8,6 @@ import com.awd.dons.repository.DonateurRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -20,8 +19,6 @@ public class DonateurService {
 
     private final DonateurRepository donateurRepository;
 
-    /** CREATE */
-    @Transactional
     public DonateurResponse creer(DonateurRequest req) {
         if (donateurRepository.existsByEmailIgnoreCase(req.email().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -29,13 +26,11 @@ public class DonateurService {
         }
         Donateur d = new Donateur();
         DonateurMapper.copier(req, d);
-        d.setDateInscription(LocalDate.now());          // date décidée par le serveur
-        Donateur enregistre = donateurRepository.save(d); // INSERT
+        d.setDateInscription(LocalDate.now());
+        Donateur enregistre = donateurRepository.save(d);
         return DonateurMapper.toResponse(enregistre);
     }
 
-    /** READ (tous) */
-    @Transactional(readOnly = true)
     public List<DonateurResponse> lister() {
         return donateurRepository.findAll()
                 .stream()
@@ -43,36 +38,28 @@ public class DonateurService {
                 .toList();
     }
 
-    /** READ (un seul) */
-    @Transactional(readOnly = true)
-    public DonateurResponse getById(Long id) {
+    public DonateurResponse getById(String id) {
         return DonateurMapper.toResponse(getEntity(id));
     }
 
-    /** UPDATE */
-    @Transactional
-    public DonateurResponse modifier(Long id, DonateurRequest req) {
+    public DonateurResponse modifier(String id, DonateurRequest req) {
         Donateur d = getEntity(id);
         String nouvelEmail = req.email().trim();
-        // Si l'e-mail change, il ne doit pas déjà appartenir à quelqu'un d'autre
         if (!d.getEmail().equalsIgnoreCase(nouvelEmail)
                 && donateurRepository.existsByEmailIgnoreCase(nouvelEmail)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Un autre donateur utilise déjà l'e-mail " + req.email());
         }
         DonateurMapper.copier(req, d);
-        return DonateurMapper.toResponse(donateurRepository.save(d)); // UPDATE
+        return DonateurMapper.toResponse(donateurRepository.save(d));
     }
 
-    /** DELETE */
-    @Transactional
-    public void supprimer(Long id) {
+    public void supprimer(String id) {
         Donateur d = getEntity(id);
         donateurRepository.delete(d);
-
     }
 
-    public Donateur getEntity(Long id) {
+    public Donateur getEntity(String id) {
         return donateurRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Donateur " + id + " introuvable"));

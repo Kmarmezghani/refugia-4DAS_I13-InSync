@@ -6,12 +6,11 @@ import com.awd.dons.dto.*;
 import com.awd.dons.entity.*;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.mapper.ParrainageMapper;
+import com.awd.dons.repository.DonateurRepository;
 import com.awd.dons.repository.PaiementRepository;
 import com.awd.dons.repository.ParrainageRepository;
-import com.awd.dons.repository.RecuRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,44 +24,39 @@ public class ParrainageService {
 
     private final ParrainageRepository parrainageRepository;
     private final PaiementRepository paiementRepository;
-    private final RecuRepository recuRepository;
+    private final DonateurRepository donateurRepository;
     private final DonateurService donateurService;
     private final PaiementService paiementService;
 
-    @Transactional
     public ParrainageResponse creer(ParrainageRequest req) {
         Donateur donateur = donateurService.getEntity(req.donateurId());
-
 
         if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(donateur.getId(), req.animalId(), EN_COURS)) {
             throw new ConflictException("Ce donateur parraine déjà l'animal " + req.animalId());
         }
 
         Parrainage p = new Parrainage();
-        p.setDonateur(donateur);
+        p.setDonateurId(donateur.getId());
         p.setAnimalId(req.animalId());
         p.setMontantMensuel(req.montantMensuel());
         p.setDateDebut(LocalDate.now());
         p.setStatut(StatutParrainage.ACTIF);
         p = parrainageRepository.save(p);
 
-
-        return ParrainageMapper.toResponse(p);
+        return ParrainageMapper.toResponse(p, donateur);
     }
 
-    @Transactional(readOnly = true)
     public List<ParrainageResponse> rechercher(Long animalId, StatutParrainage statut) {
-        return parrainageRepository.rechercher(animalId, statut).stream().map(ParrainageMapper::toResponse).toList();
+        return parrainageRepository.rechercher(animalId, statut).stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    @Transactional(readOnly = true)
-    public ParrainageResponse getById(Long id) {
-        return ParrainageMapper.toResponse(getEntity(id));
+    public ParrainageResponse getById(String id) {
+        return toResponse(getEntity(id));
     }
 
-
-    @Transactional
-    public ParrainageResponse changerStatut(Long id, ChangementStatutRequest req) {
+    public ParrainageResponse changerStatut(String id, ChangementStatutRequest req) {
         Parrainage p = getEntity(id);
         StatutParrainage actuel = p.getStatut();
         StatutParrainage nouveau = req.statut();
@@ -78,11 +72,10 @@ public class ParrainageService {
         if (nouveau == StatutParrainage.TERMINE) {
             p.setDateFin(LocalDate.now());
         }
-        return ParrainageMapper.toResponse(parrainageRepository.save(p));
+        return toResponse(parrainageRepository.save(p));
     }
 
-    @Transactional
-    public PaiementResponse payerMois(Long id, PaiementParrainageRequest req) {
+    public PaiementResponse payerMois(String id, PaiementParrainageRequest req) {
         Parrainage p = getEntity(id);
         if (p.getStatut() != StatutParrainage.ACTIF) {
             throw new ConflictException("Le parrainage n'est pas actif (statut " + p.getStatut() + ")");
@@ -96,33 +89,29 @@ public class ParrainageService {
         }
 
         Paiement paiement = new Paiement();
-        paiement.setParrainage(p);
+        paiement.setParrainageId(p.getId());
         paiement.setMontant(p.getMontantMensuel());
         paiement.setModePaiement(req.modePaiement());
         paiement.setDatePaiement(LocalDateTime.now());
         paiement.setStatut(StatutPaiement.VALIDE);
-        Recu recu = paiementService.enregistrerAvecRecu(paiement);
+        Paiement enregistre = paiementService.enregistrerAvecRecu(paiement);
 
-        return PaiementMapper.toResponse(recu.getPaiement(), recu);
+        return PaiementMapper.toResponse(enregistre, enregistre.getRecu());
     }
 
-    @Transactional(readOnly = true)
-    public List<PaiementResponse> paiements(Long id) {
+    public List<PaiementResponse> paiements(String id) {
         getEntity(id);
         return paiementRepository.findByParrainageIdOrderByDatePaiementDesc(id).stream()
-                .map(pa -> PaiementMapper.toResponse(pa, recuRepository.findByPaiementId(pa.getId()).orElse(null)))
+                .map(pa -> PaiementMapper.toResponse(pa, pa.getRecu()))
                 .toList();
     }
 
-    @Transactional(readOnly = true)
     public List<ParrainageResponse> parrainsDeLAnimal(Long animalId) {
         return parrainageRepository.findByAnimalIdAndStatutIn(animalId, List.of(StatutParrainage.ACTIF)).stream()
-                .map(ParrainageMapper::toResponse)
+                .map(this::toResponse)
                 .toList();
     }
 
-
-    @Transactional
     public int terminerPourAdoption(Long animalId) {
         List<Parrainage> enCours = parrainageRepository.findByAnimalIdAndStatutIn(animalId, EN_COURS);
         for (Parrainage p : enCours) {
@@ -133,7 +122,12 @@ public class ParrainageService {
         return enCours.size();
     }
 
-    private Parrainage getEntity(Long id) {
+    private ParrainageResponse toResponse(Parrainage p) {
+        Donateur donateur = donateurRepository.findById(p.getDonateurId()).orElse(null);
+        return ParrainageMapper.toResponse(p, donateur);
+    }
+
+    private Parrainage getEntity(String id) {
         return parrainageRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Parrainage " + id + " introuvable"));
     }

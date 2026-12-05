@@ -14,8 +14,8 @@ public final class PaiementMapper {
     public static PaiementResponse toResponse(Paiement p, Recu recu) {
         return new PaiementResponse(
                 p.getId(),
-                p.getDon() != null ? p.getDon().getId() : null,
-                p.getParrainage() != null ? p.getParrainage().getId() : null,
+                p.getDonId(),
+                p.getParrainageId(),
                 p.getMontant(),
                 p.getDatePaiement(),
                 p.getModePaiement(),
@@ -23,16 +23,14 @@ public final class PaiementMapper {
                 recu != null ? recu.getNumero() : null);
     }
 
-    public static RecuResponse toResponse(Recu r) {
-        Paiement p = r.getPaiement();
-        Donateur donateur = p.getDon() != null ? p.getDon().getDonateur() : p.getParrainage().getDonateur();
+    public static RecuResponse toRecuResponse(Paiement p, Donateur donateur) {
+        Recu r = p.getRecu();
         return new RecuResponse(
-                r.getId(),
                 r.getNumero(),
                 r.getDateEmission(),
                 r.getMontant(),
                 p.getId(),
-                donateur.getNom(),
-                donateur.getEmail());
+                donateur != null ? donateur.getNom() : null,
+                donateur != null ? donateur.getEmail() : null);
     }
 }

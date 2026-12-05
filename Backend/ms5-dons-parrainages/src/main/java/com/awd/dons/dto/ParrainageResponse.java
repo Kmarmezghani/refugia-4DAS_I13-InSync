@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record ParrainageResponse(
-        Long id,
-        Long donateurId,
+        String id,
+        String donateurId,
         String donateurNom,
         Long animalId,
         BigDecimal montantMensuel,

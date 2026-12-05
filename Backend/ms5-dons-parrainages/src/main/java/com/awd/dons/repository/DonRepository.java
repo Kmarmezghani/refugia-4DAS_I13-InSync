@@ -1,24 +1,32 @@
 package com.awd.dons.repository;
 
 import com.awd.dons.entity.Don;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 
-public interface DonRepository extends JpaRepository<Don, Long> {
+public interface DonRepository extends MongoRepository<Don, String> {
 
-    List<Don> findByDonateurIdOrderByDateDonDesc(Long donateurId);
+    List<Don> findByDonateurIdOrderByDateDonDesc(String donateurId);
 
-    boolean existsByDonateurId(Long donateurId);
+    List<Don> findByAnimalIdOrderByDateDonDesc(Long animalId);
 
-    @Query("""
-            select d from Don d
-            where (:animalId is null or d.animalId = :animalId)
-              and (:donateurId is null or d.donateur.id = :donateurId)
-            order by d.dateDon desc
-            """)
-    List<Don> rechercher(@Param("animalId") Long animalId,
-                         @Param("donateurId") Long donateurId);
+    List<Don> findByAnimalIdAndDonateurIdOrderByDateDonDesc(Long animalId, String donateurId);
+
+    List<Don> findAllByOrderByDateDonDesc();
+
+    boolean existsByDonateurId(String donateurId);
+
+    default List<Don> rechercher(Long animalId, String donateurId) {
+        if (animalId != null && donateurId != null) {
+            return findByAnimalIdAndDonateurIdOrderByDateDonDesc(animalId, donateurId);
+        }
+        if (animalId != null) {
+            return findByAnimalIdOrderByDateDonDesc(animalId);
+        }
+        if (donateurId != null) {
+            return findByDonateurIdOrderByDateDonDesc(donateurId);
+        }
+        return findAllByOrderByDateDonDesc();
+    }
 }

@@ -24,7 +24,6 @@ public class DonateurController {
     @PostMapping
     @Operation(summary = "Créer un donateur")
     public ResponseEntity<DonateurResponse> creer(@Valid @RequestBody DonateurRequest req) {
-
         return ResponseEntity.status(HttpStatus.CREATED).body(donateurService.creer(req));
     }
 
@@ -36,19 +35,19 @@ public class DonateurController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Détail d'un donateur")
-    public DonateurResponse getById(@PathVariable Long id) {   // {id} de l'URL -> paramètre id
+    public DonateurResponse getById(@PathVariable String id) {
         return donateurService.getById(id);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un donateur")
-    public DonateurResponse modifier(@PathVariable Long id, @Valid @RequestBody DonateurRequest req) {
+    public DonateurResponse modifier(@PathVariable String id, @Valid @RequestBody DonateurRequest req) {
         return donateurService.modifier(id, req);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer un donateur")
-    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+    public ResponseEntity<Void> supprimer(@PathVariable String id) {
         donateurService.supprimer(id);
         return ResponseEntity.noContent().build();
     }

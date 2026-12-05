@@ -2,20 +2,20 @@ package com.awd.dons.repository;
 
 import com.awd.dons.entity.Paiement;
 import com.awd.dons.entity.StatutPaiement;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface PaiementRepository extends JpaRepository<Paiement, Long> {
+public interface PaiementRepository extends MongoRepository<Paiement, String> {
 
     boolean existsByParrainageIdAndStatutAndDatePaiementBetween(
-            Long parrainageId, StatutPaiement statut, LocalDateTime debut, LocalDateTime fin);
+            String parrainageId, StatutPaiement statut, LocalDateTime debut, LocalDateTime fin);
 
-    List<Paiement> findByParrainageIdOrderByDatePaiementDesc(Long parrainageId);
+    List<Paiement> findByParrainageIdOrderByDatePaiementDesc(String parrainageId);
 
-    Optional<Paiement> findFirstByDonIdOrderByDatePaiementDesc(Long donId);
+    Optional<Paiement> findFirstByDonIdOrderByDatePaiementDesc(String donId);
 
     List<Paiement> findByStatutAndDatePaiementBetween(
             StatutPaiement statut, LocalDateTime debut, LocalDateTime fin);

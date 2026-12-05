@@ -36,25 +36,25 @@ public class ParrainageController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Détail d'un parrainage")
-    public ParrainageResponse getById(@PathVariable Long id) {
+    public ParrainageResponse getById(@PathVariable String id) {
         return parrainageService.getById(id);
     }
 
     @PatchMapping("/{id}/statut")
     @Operation(summary = "Suspendre, reprendre ou terminer un parrainage")
-    public ParrainageResponse changerStatut(@PathVariable Long id, @Valid @RequestBody ChangementStatutRequest req) {
+    public ParrainageResponse changerStatut(@PathVariable String id, @Valid @RequestBody ChangementStatutRequest req) {
         return parrainageService.changerStatut(id, req);
     }
 
     @PostMapping("/{id}/paiements")
     @Operation(summary = "Enregistrer le paiement du mois (génère un reçu)")
-    public ResponseEntity<PaiementResponse> payer(@PathVariable Long id, @Valid @RequestBody PaiementParrainageRequest req) {
+    public ResponseEntity<PaiementResponse> payer(@PathVariable String id, @Valid @RequestBody PaiementParrainageRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(parrainageService.payerMois(id, req));
     }
 
     @GetMapping("/{id}/paiements")
     @Operation(summary = "Lister les paiements d'un parrainage")
-    public List<PaiementResponse> paiements(@PathVariable Long id) {
+    public List<PaiementResponse> paiements(@PathVariable String id) {
         return parrainageService.paiements(id);
     }
 }
