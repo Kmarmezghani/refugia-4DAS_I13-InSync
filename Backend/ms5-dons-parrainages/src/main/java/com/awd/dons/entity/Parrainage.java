@@ -22,7 +22,7 @@ public class Parrainage {
     private String id;
 
     @Indexed
-    private String donateurId;
+    private Long donateurId;
 
     private Long animalId;
 

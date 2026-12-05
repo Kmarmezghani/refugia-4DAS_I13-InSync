@@ -32,7 +32,7 @@ public class DonController {
     @GetMapping
     @Operation(summary = "Lister et filtrer les dons")
     public List<DonResponse> rechercher(@RequestParam(required = false) Long animalId,
-                                        @RequestParam(required = false) String donateurId) {
+                                        @RequestParam(required = false) Long donateurId) {
         return donService.rechercher(animalId, donateurId);
     }
 

@@ -2,7 +2,6 @@ package com.awd.dons.mapper;
 
 import com.awd.dons.dto.PaiementResponse;
 import com.awd.dons.dto.RecuResponse;
-import com.awd.dons.entity.Donateur;
 import com.awd.dons.entity.Paiement;
 import com.awd.dons.entity.Recu;
 
@@ -23,14 +22,13 @@ public final class PaiementMapper {
                 recu != null ? recu.getNumero() : null);
     }
 
-    public static RecuResponse toRecuResponse(Paiement p, Donateur donateur) {
+    public static RecuResponse toRecuResponse(Paiement p, Long donateurId) {
         Recu r = p.getRecu();
         return new RecuResponse(
                 r.getNumero(),
                 r.getDateEmission(),
                 r.getMontant(),
                 p.getId(),
-                donateur != null ? donateur.getNom() : null,
-                donateur != null ? donateur.getEmail() : null);
+                donateurId);
     }
 }

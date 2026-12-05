@@ -7,7 +7,6 @@ import com.awd.dons.dto.DonResponse;
 import com.awd.dons.dto.PaiementDonRequest;
 import com.awd.dons.dto.PaiementResponse;
 import com.awd.dons.entity.Don;
-import com.awd.dons.entity.Donateur;
 import com.awd.dons.entity.Paiement;
 import com.awd.dons.entity.Recu;
 import com.awd.dons.entity.StatutDon;
@@ -15,7 +14,6 @@ import com.awd.dons.entity.StatutPaiement;
 import com.awd.dons.mapper.DonMapper;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.repository.DonRepository;
-import com.awd.dons.repository.DonateurRepository;
 import com.awd.dons.repository.PaiementRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,17 +27,14 @@ public class DonService {
 
     private final DonRepository donRepository;
     private final PaiementRepository paiementRepository;
-    private final DonateurRepository donateurRepository;
-    private final DonateurService donateurService;
     private final PaiementService paiementService;
 
     public DonResponse creer(DonRequest req) {
-        Donateur donateur = donateurService.getEntity(req.donateurId());
-
+        // TODO : vérifier l'utilisateur (rôle DONATEUR) auprès du microservice User (OpenFeign)
         // TODO S6 : vérifier l'animal auprès de MS1 (OpenFeign) -> 404 / 503
 
         Don don = new Don();
-        don.setDonateurId(donateur.getId());
+        don.setDonateurId(req.donateurId());
         don.setAnimalId(req.animalId());
         don.setMontant(req.montant());
         don.setMessage(req.message());
@@ -50,7 +45,7 @@ public class DonService {
         return toResponse(don);
     }
 
-    public List<DonResponse> rechercher(Long animalId, String donateurId) {
+    public List<DonResponse> rechercher(Long animalId, Long donateurId) {
         return donRepository.rechercher(animalId, donateurId).stream()
                 .map(this::toResponse)
                 .toList();
@@ -92,10 +87,9 @@ public class DonService {
     }
 
     private DonResponse toResponse(Don don) {
-        Donateur donateur = donateurRepository.findById(don.getDonateurId()).orElse(null);
         Paiement paiement = paiementRepository.findFirstByDonIdOrderByDatePaiementDesc(don.getId()).orElse(null);
         Recu recu = paiement != null ? paiement.getRecu() : null;
-        return DonMapper.toResponse(don, donateur, paiement, recu);
+        return DonMapper.toResponse(don, paiement, recu);
     }
 
     private Don getEntity(String id) {

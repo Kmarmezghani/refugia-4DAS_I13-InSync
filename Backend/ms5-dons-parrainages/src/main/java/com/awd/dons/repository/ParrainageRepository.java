@@ -9,9 +9,9 @@ import java.util.List;
 
 public interface ParrainageRepository extends MongoRepository<Parrainage, String> {
 
-    boolean existsByDonateurId(String donateurId);
+    boolean existsByDonateurId(Long donateurId);
 
-    boolean existsByDonateurIdAndAnimalIdAndStatutIn(String donateurId, Long animalId,
+    boolean existsByDonateurIdAndAnimalIdAndStatutIn(Long donateurId, Long animalId,
                                                      Collection<StatutParrainage> statuts);
 
     List<Parrainage> findByAnimalIdAndStatutIn(Long animalId, Collection<StatutParrainage> statuts);

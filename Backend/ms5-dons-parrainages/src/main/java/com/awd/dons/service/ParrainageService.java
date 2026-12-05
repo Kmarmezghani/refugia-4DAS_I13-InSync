@@ -6,7 +6,6 @@ import com.awd.dons.dto.*;
 import com.awd.dons.entity.*;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.mapper.ParrainageMapper;
-import com.awd.dons.repository.DonateurRepository;
 import com.awd.dons.repository.PaiementRepository;
 import com.awd.dons.repository.ParrainageRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,36 +23,34 @@ public class ParrainageService {
 
     private final ParrainageRepository parrainageRepository;
     private final PaiementRepository paiementRepository;
-    private final DonateurRepository donateurRepository;
-    private final DonateurService donateurService;
     private final PaiementService paiementService;
 
     public ParrainageResponse creer(ParrainageRequest req) {
-        Donateur donateur = donateurService.getEntity(req.donateurId());
+        // TODO : vérifier l'utilisateur (rôle DONATEUR) auprès du microservice User (OpenFeign)
 
-        if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(donateur.getId(), req.animalId(), EN_COURS)) {
+        if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(req.donateurId(), req.animalId(), EN_COURS)) {
             throw new ConflictException("Ce donateur parraine déjà l'animal " + req.animalId());
         }
 
         Parrainage p = new Parrainage();
-        p.setDonateurId(donateur.getId());
+        p.setDonateurId(req.donateurId());
         p.setAnimalId(req.animalId());
         p.setMontantMensuel(req.montantMensuel());
         p.setDateDebut(LocalDate.now());
         p.setStatut(StatutParrainage.ACTIF);
         p = parrainageRepository.save(p);
 
-        return ParrainageMapper.toResponse(p, donateur);
+        return ParrainageMapper.toResponse(p);
     }
 
     public List<ParrainageResponse> rechercher(Long animalId, StatutParrainage statut) {
         return parrainageRepository.rechercher(animalId, statut).stream()
-                .map(this::toResponse)
+                .map(ParrainageMapper::toResponse)
                 .toList();
     }
 
     public ParrainageResponse getById(String id) {
-        return toResponse(getEntity(id));
+        return ParrainageMapper.toResponse(getEntity(id));
     }
 
     public ParrainageResponse changerStatut(String id, ChangementStatutRequest req) {
@@ -72,7 +69,7 @@ public class ParrainageService {
         if (nouveau == StatutParrainage.TERMINE) {
             p.setDateFin(LocalDate.now());
         }
-        return toResponse(parrainageRepository.save(p));
+        return ParrainageMapper.toResponse(parrainageRepository.save(p));
     }
 
     public PaiementResponse payerMois(String id, PaiementParrainageRequest req) {
@@ -108,7 +105,7 @@ public class ParrainageService {
 
     public List<ParrainageResponse> parrainsDeLAnimal(Long animalId) {
         return parrainageRepository.findByAnimalIdAndStatutIn(animalId, List.of(StatutParrainage.ACTIF)).stream()
-                .map(this::toResponse)
+                .map(ParrainageMapper::toResponse)
                 .toList();
     }
 
@@ -120,11 +117,6 @@ public class ParrainageService {
         }
         parrainageRepository.saveAll(enCours);
         return enCours.size();
-    }
-
-    private ParrainageResponse toResponse(Parrainage p) {
-        Donateur donateur = donateurRepository.findById(p.getDonateurId()).orElse(null);
-        return ParrainageMapper.toResponse(p, donateur);
     }
 
     private Parrainage getEntity(String id) {

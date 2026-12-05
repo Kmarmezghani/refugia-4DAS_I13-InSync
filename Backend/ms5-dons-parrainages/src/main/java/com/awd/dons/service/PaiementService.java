@@ -3,13 +3,11 @@ package com.awd.dons.service;
 import com.awd.dons.common.exception.ResourceNotFoundException;
 import com.awd.dons.dto.RecuResponse;
 import com.awd.dons.entity.Don;
-import com.awd.dons.entity.Donateur;
 import com.awd.dons.entity.Paiement;
 import com.awd.dons.entity.Parrainage;
 import com.awd.dons.entity.Recu;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.repository.DonRepository;
-import com.awd.dons.repository.DonateurRepository;
 import com.awd.dons.repository.PaiementRepository;
 import com.awd.dons.repository.ParrainageRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +22,6 @@ public class PaiementService {
     private final PaiementRepository paiementRepository;
     private final DonRepository donRepository;
     private final ParrainageRepository parrainageRepository;
-    private final DonateurRepository donateurRepository;
 
     public Paiement enregistrerAvecRecu(Paiement paiement) {
         Paiement enregistre = paiementRepository.save(paiement);
@@ -47,7 +44,7 @@ public class PaiementService {
             throw new ResourceNotFoundException("Aucun reçu pour le paiement " + paiementId);
         }
 
-        String donateurId = null;
+        Long donateurId = null;
         if (paiement.getDonId() != null) {
             donateurId = donRepository.findById(paiement.getDonId())
                     .map(Don::getDonateurId)
@@ -58,10 +55,6 @@ public class PaiementService {
                     .orElse(null);
         }
 
-        Donateur donateur = donateurId != null
-                ? donateurRepository.findById(donateurId).orElse(null)
-                : null;
-
-        return PaiementMapper.toRecuResponse(paiement, donateur);
+        return PaiementMapper.toRecuResponse(paiement, donateurId);
     }
 }
