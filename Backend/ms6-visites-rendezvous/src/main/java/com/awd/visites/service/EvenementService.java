@@ -5,9 +5,12 @@ import com.awd.visites.common.exception.ResourceNotFoundException;
 import com.awd.visites.dto.EvenementRequest;
 import com.awd.visites.dto.EvenementResponse;
 import com.awd.visites.entity.Evenement;
+import com.awd.visites.entity.Inscription;
 import com.awd.visites.entity.StatutEvenement;
+import com.awd.visites.entity.StatutInscription;
 import com.awd.visites.mapper.EvenementMapper;
 import com.awd.visites.repository.EvenementRepository;
+import com.awd.visites.repository.InscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,7 @@ import java.util.List;
 public class EvenementService {
 
     private final EvenementRepository evenementRepository;
+    private final InscriptionRepository inscriptionRepository;
     private final EvenementMapper mapper;
 
     @Transactional
@@ -43,8 +47,14 @@ public class EvenementService {
         if (evenement.getStatut() == StatutEvenement.ANNULE) {
             throw new ConflictException("Cet événement est déjà annulé");
         }
-        // TODO (plus tard) : annuler les inscriptions, publier l'événement EvenementAnnulé.
         evenement.setStatut(StatutEvenement.ANNULE);
+        List<Inscription> inscriptions = inscriptionRepository.findByEvenementIdOrderByDateInscriptionAsc(id)
+                .stream()
+                .filter(i -> i.getStatut() != StatutInscription.ANNULEE)
+                .toList();
+        inscriptions.forEach(i -> i.setStatut(StatutInscription.ANNULEE));
+        inscriptionRepository.saveAll(inscriptions);
+        // TODO (plus tard) : publier l'événement EvenementAnnulé (avec les participantIds).
         return mapper.toResponse(evenementRepository.save(evenement));
     }
 }

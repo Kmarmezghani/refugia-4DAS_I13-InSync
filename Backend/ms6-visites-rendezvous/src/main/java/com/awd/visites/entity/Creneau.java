@@ -33,4 +33,16 @@ public class Creneau {
 
     @Column(nullable = false)
     private int placesRestantes;
+
+    public void reserverPlace() {
+        if (placesRestantes > 0) {
+            placesRestantes--;
+        }
+    }
+
+    public void libererPlace() {
+        if (placesRestantes < capacite) {
+            placesRestantes++;
+        }
+    }
 }

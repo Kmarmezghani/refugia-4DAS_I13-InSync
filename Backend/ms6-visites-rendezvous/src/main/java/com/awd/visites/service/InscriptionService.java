@@ -31,13 +31,21 @@ public class InscriptionService {
         if (evenement.getStatut() == StatutEvenement.ANNULE) {
             throw new ConflictException("Impossible de s'inscrire à un événement annulé");
         }
-        if (inscriptionRepository.existsByEvenementIdAndParticipantIdAndStatut(
-                evenementId, request.participantId(), StatutInscription.INSCRIT)) {
-            throw new ConflictException("Ce participant est déjà inscrit à cet événement");
+        if (inscriptionRepository.existsByEvenementIdAndParticipantIdAndStatutIn(
+                evenementId, request.participantId(),
+                List.of(StatutInscription.INSCRIT, StatutInscription.EN_ATTENTE))) {
+            throw new ConflictException("Ce participant est déjà inscrit ou en liste d'attente");
         }
-        // TODO (plus tard) : gérer les places restantes et la liste d'attente (EN_ATTENTE).
-        Inscription inscription = inscriptionRepository.save(mapper.toEntity(evenementId, request));
-        return mapper.toResponse(inscription);
+        Inscription inscription = mapper.toEntity(evenementId, request);
+        if (evenement.getPlacesRestantes() > 0) {
+            inscription.setStatut(StatutInscription.INSCRIT);
+            evenement.setPlacesRestantes(evenement.getPlacesRestantes() - 1);
+            evenementRepository.save(evenement);
+        } else {
+            // Événement complet : le participant entre en liste d'attente
+            inscription.setStatut(StatutInscription.EN_ATTENTE);
+        }
+        return mapper.toResponse(inscriptionRepository.save(inscription));
     }
 
     @Transactional(readOnly = true)
@@ -49,13 +57,29 @@ public class InscriptionService {
 
     @Transactional
     public void desinscrire(Long evenementId, Long inscriptionId) {
-        trouverEvenement(evenementId);
+        Evenement evenement = trouverEvenement(evenementId);
         Inscription inscription = inscriptionRepository.findById(inscriptionId)
                 .filter(i -> i.getEvenementId().equals(evenementId))
+                .filter(i -> i.getStatut() != StatutInscription.ANNULEE)
                 .orElseThrow(() -> new ResourceNotFoundException("Inscription introuvable : " + inscriptionId));
-        // TODO (plus tard) : libérer la place et promouvoir le premier de la liste d'attente.
+
+        boolean avaitUnePlace = inscription.getStatut() == StatutInscription.INSCRIT;
         inscription.setStatut(StatutInscription.ANNULEE);
         inscriptionRepository.save(inscription);
+
+        if (avaitUnePlace) {
+            // La place libérée va au plus ancien de la liste d'attente, sinon elle redevient libre
+            inscriptionRepository
+                    .findFirstByEvenementIdAndStatutOrderByDateInscriptionAsc(evenementId, StatutInscription.EN_ATTENTE)
+                    .ifPresentOrElse(premier -> {
+                        premier.setStatut(StatutInscription.INSCRIT);
+                        inscriptionRepository.save(premier);
+                        // TODO (plus tard) : publier ListeAttentePromue.
+                    }, () -> {
+                        evenement.setPlacesRestantes(evenement.getPlacesRestantes() + 1);
+                        evenementRepository.save(evenement);
+                    });
+        }
     }
 
     private Evenement trouverEvenement(Long id) {

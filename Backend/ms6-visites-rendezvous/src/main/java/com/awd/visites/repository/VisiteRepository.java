@@ -1,5 +1,6 @@
 package com.awd.visites.repository;
 
+import com.awd.visites.entity.StatutVisite;
 import com.awd.visites.entity.Visite;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -10,6 +11,8 @@ public interface VisiteRepository extends JpaRepository<Visite, Long> {
     List<Visite> findByVisiteurId(Long visiteurId);
 
     List<Visite> findByCreneauId(Long creneauId);
+
+    List<Visite> findByCreneauIdAndStatut(Long creneauId, StatutVisite statut);
 
     List<Visite> findByAnimalId(Long animalId);
 
