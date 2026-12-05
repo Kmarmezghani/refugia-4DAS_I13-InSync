@@ -1,5 +1,7 @@
 package com.awd.visites.service;
 
+import com.awd.visites.client.AnimalClient;
+import com.awd.visites.client.AnimalDto;
 import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
 import com.awd.visites.dto.VisiteRequest;
@@ -7,6 +9,7 @@ import com.awd.visites.dto.VisiteResponse;
 import com.awd.visites.entity.Creneau;
 import com.awd.visites.entity.StatutVisite;
 import com.awd.visites.entity.Visite;
+import com.awd.visites.event.EventPublisher;
 import com.awd.visites.mapper.VisiteMapper;
 import com.awd.visites.repository.CreneauRepository;
 import com.awd.visites.repository.VisiteRepository;
@@ -14,7 +17,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +28,8 @@ public class VisiteService {
     private final VisiteRepository visiteRepository;
     private final CreneauRepository creneauRepository;
     private final VisiteMapper mapper;
+    private final AnimalClient animalClient;
+    private final EventPublisher eventPublisher;
 
     @Transactional
     public VisiteResponse creer(VisiteRequest request) {
@@ -31,12 +38,28 @@ public class VisiteService {
         if (creneau.getPlacesRestantes() <= 0) {
             throw new ConflictException("Ce créneau est complet");
         }
+
+        // Appel synchrone à MS1 : l'animal doit exister et être DISPONIBLE
+        AnimalDto animal = animalClient.getAnimal(request.animalId());
+        if (!"DISPONIBLE".equals(animal.statut())) {
+            throw new ConflictException("L'animal n'est pas disponible pour une visite (statut : " + animal.statut() + ")");
+        }
+
         creneau.reserverPlace();
         creneauRepository.save(creneau);
-        // TODO (plus tard) : vérifier l'animal auprès de MS1 (Feign) avant de réserver,
-        // et publier l'événement VisiteCréée.
-        Visite visite = visiteRepository.save(mapper.toEntity(request));
-        return mapper.toResponse(visite);
+
+        Visite visite = mapper.toEntity(request);
+        visite.setNomAnimal(animal.nom());
+        visite.setEspece(animal.espece());
+        Visite enregistree = visiteRepository.save(visite);
+
+        // Événement asynchrone : VisiteCréée
+        eventPublisher.publier("visite.creee", "VisiteCréée", Map.of(
+                "visiteId", enregistree.getId(),
+                "visiteurId", enregistree.getVisiteurId(),
+                "animalId", enregistree.getAnimalId(),
+                "date", creneau.getDate().toString()));
+        return mapper.toResponse(enregistree);
     }
 
     @Transactional(readOnly = true)
@@ -60,14 +83,22 @@ public class VisiteService {
         if (visite.getStatut() != StatutVisite.CONFIRMEE) {
             throw new ConflictException("Seule une visite confirmée peut être annulée");
         }
-        // TODO (plus tard) : règle des 24 h pour un visiteur (avec Keycloak), événement VisiteAnnulée.
+        // TODO (S7) : règle des 24 h pour un visiteur (avec Keycloak).
         visite.setStatut(StatutVisite.ANNULEE);
         visite.setMotifAnnulation(motif);
         visiteRepository.save(visite);
+
         creneauRepository.findById(visite.getCreneauId()).ifPresent(creneau -> {
             creneau.libererPlace();
             creneauRepository.save(creneau);
         });
+
+        // Événement asynchrone : VisiteAnnulée
+        eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
+                "visiteId", visite.getId(),
+                "visiteurId", visite.getVisiteurId(),
+                "animalId", visite.getAnimalId(),
+                "motif", motif != null ? motif : ""));
     }
 
     @Transactional
@@ -80,6 +111,28 @@ public class VisiteService {
         return mapper.toResponse(visiteRepository.save(visite));
     }
 
+    @Transactional
+    public void annulerVisitesAVenir(Long animalId, String motif) {
+        List<Visite> visites = visiteRepository.findByAnimalIdAndStatut(animalId, StatutVisite.CONFIRMEE);
+        for (Visite visite : visites) {
+            creneauRepository.findById(visite.getCreneauId()).ifPresent(creneau -> {
+                if (creneau.getDate().isBefore(LocalDate.now())) {
+                    return; // visite passée : on ne touche pas
+                }
+                visite.setStatut(StatutVisite.ANNULEE);
+                visite.setMotifAnnulation(motif);
+                visiteRepository.save(visite);
+                creneau.libererPlace();
+                creneauRepository.save(creneau);
+
+                eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
+                        "visiteId", visite.getId(),
+                        "visiteurId", visite.getVisiteurId(),
+                        "animalId", visite.getAnimalId(),
+                        "motif", motif));
+            });
+        }
+    }
     private Visite trouver(Long id) {
         return visiteRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Visite introuvable : " + id));

@@ -8,6 +8,7 @@ import com.awd.visites.entity.Evenement;
 import com.awd.visites.entity.Inscription;
 import com.awd.visites.entity.StatutEvenement;
 import com.awd.visites.entity.StatutInscription;
+import com.awd.visites.event.EventPublisher;
 import com.awd.visites.mapper.InscriptionMapper;
 import com.awd.visites.repository.EvenementRepository;
 import com.awd.visites.repository.InscriptionRepository;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +26,7 @@ public class InscriptionService {
     private final InscriptionRepository inscriptionRepository;
     private final EvenementRepository evenementRepository;
     private final InscriptionMapper mapper;
+    private final EventPublisher eventPublisher;
 
     @Transactional
     public InscriptionResponse inscrire(Long evenementId, InscriptionRequest request) {
@@ -74,7 +77,12 @@ public class InscriptionService {
                     .ifPresentOrElse(premier -> {
                         premier.setStatut(StatutInscription.INSCRIT);
                         inscriptionRepository.save(premier);
-                        // TODO (plus tard) : publier ListeAttentePromue.
+
+                        // Événement asynchrone : ListeAttentePromue
+                        eventPublisher.publier("liste-attente.promue", "ListeAttentePromue", Map.of(
+                                "evenementId", evenement.getId(),
+                                "titre", evenement.getTitre(),
+                                "participantId", premier.getParticipantId()));
                     }, () -> {
                         evenement.setPlacesRestantes(evenement.getPlacesRestantes() + 1);
                         evenementRepository.save(evenement);

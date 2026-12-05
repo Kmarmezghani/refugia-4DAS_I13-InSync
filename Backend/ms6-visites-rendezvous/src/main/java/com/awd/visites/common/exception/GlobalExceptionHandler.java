@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
-
+import feign.FeignException;
+import feign.codec.DecodeException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -40,6 +41,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "Corps de la requête invalide (format de date ou d'heure incorrect ?)", request);
+    }
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<ErrorResponse> handleFeignNotFound(FeignException.NotFound ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "Animal introuvable dans MS1", request);
+    }
+
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<ErrorResponse> handleFeignDecode(DecodeException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_GATEWAY, "Réponse illisible reçue de MS1", request);
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ErrorResponse> handleFeign(FeignException ex, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "MS1 est indisponible", request);
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
