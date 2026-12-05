@@ -9,6 +9,7 @@ import com.awd.visites.dto.CreneauResponse;
 import com.awd.visites.entity.Creneau;
 import com.awd.visites.entity.StatutVisite;
 import com.awd.visites.entity.Visite;
+import com.awd.visites.event.EventPublisher;
 import com.awd.visites.mapper.CreneauMapper;
 import com.awd.visites.repository.CreneauRepository;
 import com.awd.visites.repository.VisiteRepository;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +30,7 @@ public class CreneauService {
     private final CreneauRepository creneauRepository;
     private final VisiteRepository visiteRepository;
     private final CreneauMapper mapper;
+    private final EventPublisher eventPublisher;
 
     @Transactional
     public CreneauResponse creer(CreneauRequest request) {
@@ -105,7 +108,15 @@ public class CreneauService {
             visite.setMotifAnnulation(motif);
         }
         visiteRepository.saveAll(visites);
-        // TODO (plus tard) : publier VisiteAnnulée pour chaque visite annulée.
+
+        // Événement asynchrone : VisiteAnnulée, une fois par visite annulée
+        for (Visite visite : visites) {
+            eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
+                    "visiteId", visite.getId(),
+                    "visiteurId", visite.getVisiteurId(),
+                    "animalId", visite.getAnimalId(),
+                    "motif", motif));
+        }
     }
 
     private Creneau trouver(Long id) {
