@@ -11,8 +11,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Fiche d'un animal. Animal porte le statut ; ses photos et son historique lui sont rattachés
- * (composition : supprimer l'animal supprime ses photos et son historique).
+ * Identité d'un animal. Animal porte le statut ; sa fiche de présentation, ses photos
+ * et son historique lui sont rattachés (composition : supprimer l'animal supprime le reste).
  */
 @Entity
 @Table(name = "animal")
@@ -44,25 +44,16 @@ public class Animal {
     @Column(nullable = false, length = 10)
     private Taille taille;
 
-    @Column(length = 1000)
-    private String description;
-
-    /** De 1 (très calme) à 5 (très actif) : sert au score de compatibilité de MS2. */
-    @Column(nullable = false)
-    private int niveauEnergie;
-
-    @Column(nullable = false)
-    private boolean ententeEnfants;
-
-    @Column(nullable = false)
-    private boolean ententeAutresAnimaux;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutAnimal statut;
 
     @Column(nullable = false)
     private LocalDate dateArrivee;
+
+    /** Fiche de présentation (relation 1-1, la clé étrangère animal_id est dans la table fiche). */
+    @OneToOne(mappedBy = "animal", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Fiche fiche;
 
     @OneToMany(mappedBy = "animal", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("dateAjout ASC, id ASC")
@@ -76,16 +67,16 @@ public class Animal {
         // pour JPA
     }
 
-    /** Crée une fiche : statut DISPONIBLE et première ligne d'historique. */
+    /** Crée un animal : statut DISPONIBLE, fiche non publiée et première ligne d'historique. */
     public static Animal nouveau(String nom, Espece espece, Sexe sexe, Taille taille, LocalDate dateArrivee) {
         Animal a = new Animal();
         a.nom = nom;
         a.espece = espece;
         a.sexe = sexe;
         a.taille = taille;
-        a.niveauEnergie = 3;
         a.dateArrivee = dateArrivee != null ? dateArrivee : LocalDate.now();
         a.statut = StatutAnimal.DISPONIBLE;
+        a.fiche = new Fiche(a, null, 3, false, false, null);
         a.historique.add(new HistoriqueStatut(a, null, StatutAnimal.DISPONIBLE, "CREATION", "Arrivée au refuge"));
         return a;
     }
@@ -121,6 +112,24 @@ public class Animal {
         return historique.size() <= 1;
     }
 
+    /**
+     * Publie la fiche dans le catalogue public.
+     * @throws ConflitMetierException si la fiche est incomplète : sans description ou sans photo (409)
+     */
+    public void publierFiche() {
+        if (fiche.getDescription() == null || fiche.getDescription().isBlank()) {
+            throw new ConflitMetierException("La fiche doit avoir une description pour être publiée");
+        }
+        if (photos.isEmpty()) {
+            throw new ConflitMetierException("La fiche doit avoir au moins une photo pour être publiée");
+        }
+        fiche.publier();
+    }
+
+    public void retirerFiche() {
+        fiche.retirer();
+    }
+
     public Photo ajouterPhoto(String url, boolean principale) {
         if (photos.size() >= MAX_PHOTOS) {
             throw new ConflitMetierException("Un animal a au maximum " + MAX_PHOTOS + " photos");
@@ -150,7 +159,10 @@ public class Animal {
                 .orElse(null);
     }
 
-    /** Modification de la fiche, hors statut (PUT). */
+    /**
+     * Modification hors statut (PUT /api/animaux/{id}). Même signature qu'avant : le service ne change pas.
+     * Les champs descriptifs sont transmis à la fiche ; ses besoins particuliers sont conservés.
+     */
     public void modifier(String nom, Espece espece, String race, Sexe sexe, LocalDate dateNaissance, Taille taille,
                          String description, int niveauEnergie, boolean ententeEnfants,
                          boolean ententeAutresAnimaux, LocalDate dateArrivee) {
@@ -160,13 +172,11 @@ public class Animal {
         this.sexe = sexe;
         this.dateNaissance = dateNaissance;
         this.taille = taille;
-        this.description = description;
-        this.niveauEnergie = niveauEnergie;
-        this.ententeEnfants = ententeEnfants;
-        this.ententeAutresAnimaux = ententeAutresAnimaux;
         if (dateArrivee != null) {
             this.dateArrivee = dateArrivee;
         }
+        fiche.mettreAJour(description, niveauEnergie, ententeEnfants, ententeAutresAnimaux,
+                fiche.getBesoinsParticuliers());
     }
 
     // ---------- accesseurs ----------
@@ -178,12 +188,15 @@ public class Animal {
     public Sexe getSexe() { return sexe; }
     public LocalDate getDateNaissance() { return dateNaissance; }
     public Taille getTaille() { return taille; }
-    public String getDescription() { return description; }
-    public int getNiveauEnergie() { return niveauEnergie; }
-    public boolean isEntenteEnfants() { return ententeEnfants; }
-    public boolean isEntenteAutresAnimaux() { return ententeAutresAnimaux; }
     public StatutAnimal getStatut() { return statut; }
     public LocalDate getDateArrivee() { return dateArrivee; }
+    public Fiche getFiche() { return fiche; }
     public List<Photo> getPhotos() { return Collections.unmodifiableList(photos); }
     public List<HistoriqueStatut> getHistorique() { return Collections.unmodifiableList(historique); }
+
+    // Lus dans la fiche : le mapper et les événements continuent d'appeler les mêmes méthodes.
+    public String getDescription() { return fiche.getDescription(); }
+    public int getNiveauEnergie() { return fiche.getNiveauEnergie(); }
+    public boolean isEntenteEnfants() { return fiche.isEntenteEnfants(); }
+    public boolean isEntenteAutresAnimaux() { return fiche.isEntenteAutresAnimaux(); }
 }

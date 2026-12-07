@@ -66,6 +66,11 @@ public class AnimalService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public FicheResponse fiche(Long id) {
+        return AnimalMapper.toResponse(trouver(id).getFiche());
+    }
+
     // ---------- écriture ----------
 
     public AnimalResponse creer(AnimalRequest r) {
@@ -114,6 +119,25 @@ public class AnimalService {
                 .orElseThrow(() -> new RessourceIntrouvableException(
                         "Photo " + photoId + " introuvable pour l'animal " + id));
         animal.retirerPhoto(photo);
+    }
+
+    /** PUT /fiche : modifie la fiche de présentation (description, énergie, ententes, besoins particuliers). */
+    public FicheResponse modifierFiche(Long id, FicheRequest r) {
+        Fiche fiche = trouver(id).getFiche();
+        fiche.mettreAJour(r.description(), r.niveauEnergie(), r.ententeEnfants(),
+                r.ententeAutresAnimaux(), r.besoinsParticuliers());
+        return AnimalMapper.toResponse(fiche);
+    }
+
+    /** PATCH /fiche/publication : 409 si la fiche est incomplète (sans description ou sans photo). */
+    public FicheResponse changerPublication(Long id, PublicationRequest r) {
+        Animal animal = trouver(id);
+        if (r.publiee()) {
+            animal.publierFiche();
+        } else {
+            animal.retirerFiche();
+        }
+        return AnimalMapper.toResponse(animal.getFiche());
     }
 
     // ---------- statistiques ----------

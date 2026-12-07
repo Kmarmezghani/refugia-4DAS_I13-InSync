@@ -14,15 +14,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 /**
- * Les 10 endpoints de MS1 (contrat d'API, section 7.1).
+ * Fiches des animaux : liste, détail, création, modification, suppression.
+ * Les photos, les statuts et les statistiques ont leur propre contrôleur.
  * Les rôles (PERSONNEL, ADMIN) seront vérifiés à l'étape Keycloak.
  */
 @RestController
 @RequestMapping("/api/animaux")
-@Tag(name = "Animaux", description = "Fiches, statuts, photos et historique")
+@Tag(name = "Animaux", description = "Fiches des animaux du refuge")
 public class AnimalController {
 
     private final AnimalService service;
@@ -62,42 +62,10 @@ public class AnimalController {
         return service.modifier(id, request);
     }
 
-    @PatchMapping("/{id}/statut")
-    @Operation(summary = "Changer le statut (409 si transition interdite, publie StatutAnimalModifié)")
-    public AnimalResponse changerStatut(@PathVariable Long id, @Valid @RequestBody ChangementStatutRequest request) {
-        return service.changerStatut(id, request);
-    }
-
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer une fiche saisie par erreur (409 si elle a déjà changé de statut)")
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
-    }
-
-    @GetMapping("/{id}/historique")
-    @Operation(summary = "Parcours des statuts de l'animal")
-    public List<HistoriqueResponse> historique(@PathVariable Long id) {
-        return service.historique(id);
-    }
-
-    @PostMapping("/{id}/photos")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajouter une photo (5 au maximum, 409 au-delà)")
-    public PhotoResponse ajouterPhoto(@PathVariable Long id, @Valid @RequestBody PhotoRequest request) {
-        return service.ajouterPhoto(id, request);
-    }
-
-    @DeleteMapping("/{id}/photos/{photoId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Retirer une photo")
-    public void retirerPhoto(@PathVariable Long id, @PathVariable Long photoId) {
-        service.retirerPhoto(id, photoId);
-    }
-
-    @GetMapping("/statistiques")
-    @Operation(summary = "Nombre d'animaux par statut et par espèce, durée moyenne de séjour")
-    public StatistiquesResponse statistiques() {
-        return service.statistiques();
     }
 }
