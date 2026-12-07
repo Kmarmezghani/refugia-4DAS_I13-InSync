@@ -2,6 +2,7 @@ package com.awd.animaux.mapper;
 
 import com.awd.animaux.dto.*;
 import com.awd.animaux.entity.Animal;
+import com.awd.animaux.entity.Fiche;
 import com.awd.animaux.entity.HistoriqueStatut;
 import com.awd.animaux.entity.Photo;
 
@@ -27,6 +28,12 @@ public final class AnimalMapper {
                 .orElse(null);
         return new AnimalResume(a.getId(), a.getNom(), a.getEspece(), a.getRace(), a.getSexe(),
                 a.getTaille(), a.getStatut(), principale);
+    }
+
+    public static FicheResponse toResponse(Fiche f) {
+        return new FicheResponse(f.getId(), f.getAnimal().getId(), f.getDescription(), f.getNiveauEnergie(),
+                f.isEntenteEnfants(), f.isEntenteAutresAnimaux(), f.getBesoinsParticuliers(),
+                f.isPubliee(), f.getDateMiseAJour());
     }
 
     public static PhotoResponse toResponse(Photo p) {
