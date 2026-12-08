@@ -33,7 +33,7 @@ public class FamilleAccueil {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "famille_especes", joinColumns = @JoinColumn(name = "famille_id"))
-    @Column(name = "espece")
+    @Column(name = "espece", columnDefinition = "VARCHAR(50)")
     private List<String> especesAcceptees;
 
     @Enumerated(EnumType.STRING)
