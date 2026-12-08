@@ -38,4 +38,10 @@ public class FamilleController {
     public ResponseEntity<FamilleAccueil> getFamilleById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getFamilleById(id));
     }
+
+    @PatchMapping("/{id}/statut")
+    public ResponseEntity<FamilleAccueil> changerStatut(@PathVariable Long id,
+                                                        @RequestParam StatutFamille statut) {
+        return ResponseEntity.ok(service.changerStatut(id, statut));
+    }
 }
