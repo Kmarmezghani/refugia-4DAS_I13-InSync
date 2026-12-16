@@ -31,19 +31,18 @@ public class DonService {
     private final PaiementRepository paiementRepository;
     private final PaiementService paiementService;
     private final AnimalClient animalClient;
+    private final UtilisateurVerifier utilisateurVerifier;
 
     public DonResponse creer(DonRequest req) {
-        // TODO : vérifier l'utilisateur (rôle DONATEUR) auprès du microservice User (OpenFeign)
+        utilisateurVerifier.verifierDonateur(req.donateurId());
 
-        // S6 : don spécifique → l'animal doit exister dans MS1 (appel SYNCHRONE) -> 404 / 503
-        //      don général (animalId == null) → aucun appel, il fonctionne même si MS1 est en panne
         if (req.animalId() != null) {
             verifierAnimal(req.animalId());
         }
 
         Don don = new Don();
         don.setDonateurId(req.donateurId());
-        don.setAnimalId(req.animalId());          // null pour un don général
+        don.setAnimalId(req.animalId());
         don.setMontant(req.montant());
         don.setMessage(req.message());
         don.setDateDon(LocalDateTime.now());
@@ -80,8 +79,6 @@ public class DonService {
         don.setStatut(StatutDon.VALIDE);
         donRepository.save(don);
 
-        // TODO S7 : publier DonValidé (clé don.valide)
-
         return PaiementMapper.toResponse(enregistre, enregistre.getRecu());
     }
 
@@ -100,7 +97,6 @@ public class DonService {
         } catch (FeignException.NotFound e) {
             throw new ResourceNotFoundException("Animal " + animalId + " introuvable dans MS1");
         }
-        // MS1 éteint ou absent d'Eureka → l'exception Feign remonte au GlobalExceptionHandler → 503
     }
 
     private DonResponse toResponse(Don don) {

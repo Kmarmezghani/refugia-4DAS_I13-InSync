@@ -27,8 +27,11 @@ public class ParrainageService {
     private final PaiementRepository paiementRepository;
     private final PaiementService paiementService;
     private final AnimalClient animalClient;
+    private final UtilisateurVerifier utilisateurVerifier;
 
     public ParrainageResponse creer(ParrainageRequest req) {
+        utilisateurVerifier.verifierDonateur(req.donateurId());
+
         AnimalDTO animal = getAnimalOrThrow(req.animalId());
 
         if ("ADOPTE".equals(animal.statut())) {
