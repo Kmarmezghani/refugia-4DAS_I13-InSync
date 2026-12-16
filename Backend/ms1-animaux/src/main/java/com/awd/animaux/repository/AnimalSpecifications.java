@@ -5,6 +5,7 @@ import com.awd.animaux.entity.Espece;
 import com.awd.animaux.entity.StatutAnimal;
 import com.awd.animaux.entity.Taille;
 import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.JoinType;
 
 /** Filtres de GET /api/animaux : chaque filtre absent est ignoré. */
 public final class AnimalSpecifications {
@@ -32,7 +33,7 @@ public final class AnimalSpecifications {
             spec = spec.and((root, query, cb) -> cb.or(
                     cb.like(cb.lower(root.get("nom")), motif),
                     cb.like(cb.lower(root.get("race")), motif),
-                    cb.like(cb.lower(root.get("description")), motif)));
+                    cb.like(cb.lower(root.join("fiche", JoinType.LEFT).get("description")), motif)));
         }
         return spec;
     }

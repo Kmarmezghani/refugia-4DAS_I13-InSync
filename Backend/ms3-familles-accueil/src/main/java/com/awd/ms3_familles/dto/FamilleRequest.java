@@ -13,4 +13,5 @@ public record FamilleRequest(
         String adresse,
         @NotNull(message = "La capacité est obligatoire") @Positive(message = "La capacité doit être supérieure à 0") Integer capacite,
         List<String> especesAcceptees
+
 ) {}
