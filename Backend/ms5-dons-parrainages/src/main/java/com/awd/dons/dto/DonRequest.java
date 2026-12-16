@@ -9,7 +9,7 @@ public record DonRequest(
         @NotNull(message = "Le donateur est obligatoire")
         Long donateurId,
 
-        @NotNull(message = "L'animal est obligatoire")
+        // Facultatif : null = don général au refuge, sinon don pour un animal précis
         Long animalId,
 
         @NotNull(message = "Le montant est obligatoire")

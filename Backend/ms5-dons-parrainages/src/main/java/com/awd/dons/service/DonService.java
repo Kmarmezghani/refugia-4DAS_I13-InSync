@@ -1,5 +1,6 @@
 package com.awd.dons.service;
 
+import com.awd.dons.client.AnimalClient;
 import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.ResourceNotFoundException;
 import com.awd.dons.dto.DonRequest;
@@ -15,6 +16,7 @@ import com.awd.dons.mapper.DonMapper;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.repository.DonRepository;
 import com.awd.dons.repository.PaiementRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,14 +30,20 @@ public class DonService {
     private final DonRepository donRepository;
     private final PaiementRepository paiementRepository;
     private final PaiementService paiementService;
+    private final AnimalClient animalClient;
 
     public DonResponse creer(DonRequest req) {
         // TODO : vérifier l'utilisateur (rôle DONATEUR) auprès du microservice User (OpenFeign)
-        // TODO S6 : vérifier l'animal auprès de MS1 (OpenFeign) -> 404 / 503
+
+        // S6 : don spécifique → l'animal doit exister dans MS1 (appel SYNCHRONE) -> 404 / 503
+        //      don général (animalId == null) → aucun appel, il fonctionne même si MS1 est en panne
+        if (req.animalId() != null) {
+            verifierAnimal(req.animalId());
+        }
 
         Don don = new Don();
         don.setDonateurId(req.donateurId());
-        don.setAnimalId(req.animalId());
+        don.setAnimalId(req.animalId());          // null pour un don général
         don.setMontant(req.montant());
         don.setMessage(req.message());
         don.setDateDon(LocalDateTime.now());
@@ -84,6 +92,15 @@ public class DonService {
         }
         don.setStatut(StatutDon.ANNULE);
         return toResponse(donRepository.save(don));
+    }
+
+    private void verifierAnimal(Long animalId) {
+        try {
+            animalClient.findById(animalId);
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("Animal " + animalId + " introuvable dans MS1");
+        }
+        // MS1 éteint ou absent d'Eureka → l'exception Feign remonte au GlobalExceptionHandler → 503
     }
 
     private DonResponse toResponse(Don don) {

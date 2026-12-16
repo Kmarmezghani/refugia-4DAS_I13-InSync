@@ -1,5 +1,6 @@
 package com.awd.dons.service;
 
+import com.awd.dons.client.AnimalClient;
 import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.ResourceNotFoundException;
 import com.awd.dons.dto.*;
@@ -8,6 +9,7 @@ import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.mapper.ParrainageMapper;
 import com.awd.dons.repository.PaiementRepository;
 import com.awd.dons.repository.ParrainageRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,9 +26,14 @@ public class ParrainageService {
     private final ParrainageRepository parrainageRepository;
     private final PaiementRepository paiementRepository;
     private final PaiementService paiementService;
+    private final AnimalClient animalClient;
 
     public ParrainageResponse creer(ParrainageRequest req) {
-        // TODO : vérifier l'utilisateur (rôle DONATEUR) auprès du microservice User (OpenFeign)
+        AnimalDTO animal = getAnimalOrThrow(req.animalId());
+
+        if ("ADOPTE".equals(animal.statut())) {
+            throw new ConflictException("L'animal " + animal.id() + " est déjà adopté, il ne peut pas être parrainé");
+        }
 
         if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(req.donateurId(), req.animalId(), EN_COURS)) {
             throw new ConflictException("Ce donateur parraine déjà l'animal " + req.animalId());
@@ -122,5 +129,13 @@ public class ParrainageService {
     private Parrainage getEntity(String id) {
         return parrainageRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Parrainage " + id + " introuvable"));
+    }
+
+    private AnimalDTO getAnimalOrThrow(Long animalId) {
+        try {
+            return animalClient.findById(animalId);
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("Animal " + animalId + " introuvable dans MS1");
+        }
     }
 }
