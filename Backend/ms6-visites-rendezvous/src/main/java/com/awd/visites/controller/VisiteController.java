@@ -1,5 +1,6 @@
 package com.awd.visites.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.awd.visites.dto.VisiteRequest;
 import com.awd.visites.dto.VisiteResponse;
 import com.awd.visites.service.VisiteService;
@@ -19,11 +20,13 @@ public class VisiteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PERSONNEL') or #request.visiteurId() == authentication.name")
     public VisiteResponse creer(@Valid @RequestBody VisiteRequest request) {
         return visiteService.creer(request);
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('PERSONNEL') or #visiteurId == authentication.name")
     public List<VisiteResponse> lister(@RequestParam(required = false) String visiteurId,
                                        @RequestParam(required = false) Long animalId) {
         return visiteService.lister(visiteurId, animalId);
@@ -31,12 +34,14 @@ public class VisiteController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('PERSONNEL') or @acces.maVisite(#id, authentication)")
     public void annuler(@PathVariable Long id,
                         @RequestParam(required = false) String motif) {
         visiteService.annuler(id, motif);
     }
 
     @PatchMapping("/{id}/effectuee")
+    @PreAuthorize("hasRole('PERSONNEL')")
     public VisiteResponse marquerEffectuee(@PathVariable Long id) {
         return visiteService.marquerEffectuee(id);
     }

@@ -1,5 +1,6 @@
 package com.awd.utilisateurs.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.awd.utilisateurs.dto.*;
 import com.awd.utilisateurs.entity.StatutCompte;
 import com.awd.utilisateurs.entity.TypeUtilisateur;
@@ -26,6 +27,7 @@ public class UtilisateurController {
 
     @GetMapping
     @Operation(summary = "Lister les utilisateurs, filtrés par type et/ou statut")
+    @PreAuthorize("hasRole('PERSONNEL')")
     public PageResponse<UtilisateurResume> lister(@RequestParam(required = false) TypeUtilisateur type,
                                                   @RequestParam(required = false) StatutCompte statut,
                                                   @RequestParam(defaultValue = "0") int page,
@@ -35,18 +37,21 @@ public class UtilisateurController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Détail d'un profil (appelé aussi par les autres microservices)")
+    @PreAuthorize("hasRole('PERSONNEL') or @acces.estMonProfil(#id, authentication)")
     public UtilisateurResponse detail(@PathVariable Long id) {
         return service.detail(id);
     }
 
     @GetMapping("/keycloak/{keycloakId}")
     @Operation(summary = "Retrouver un profil à partir de l'identifiant Keycloak (sub du jeton)")
+    @PreAuthorize("hasRole('PERSONNEL') or #keycloakId == authentication.name")
     public UtilisateurResponse parKeycloakId(@PathVariable String keycloakId) {
         return service.parKeycloakId(keycloakId);
     }
 
     @PostMapping
     @Operation(summary = "Créer un profil (statut ACTIF ; 409 si l'e-mail ou le compte Keycloak est déjà utilisé)")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UtilisateurResponse> creer(@Valid @RequestBody UtilisateurRequest request) {
         UtilisateurResponse cree = service.creer(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(cree.id()).toUri();
@@ -55,6 +60,7 @@ public class UtilisateurController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier le profil (nom, e-mail, téléphone, adresse) ; 409 si le compte est désactivé")
+    @PreAuthorize("hasRole('PERSONNEL') or @acces.estMonProfil(#id, authentication)")
     public UtilisateurResponse modifierProfil(@PathVariable Long id, @Valid @RequestBody ProfilRequest request) {
         return service.modifierProfil(id, request);
     }

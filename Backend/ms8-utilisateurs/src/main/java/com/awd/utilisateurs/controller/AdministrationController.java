@@ -1,5 +1,6 @@
 package com.awd.utilisateurs.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.awd.utilisateurs.dto.*;
 import com.awd.utilisateurs.service.UtilisateurService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,8 +10,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Actions réservées à l'administration (le rôle ADMIN sera vérifié à l'étape Keycloak). */
+/** Actions réservées à l'administration (rôle ADMIN obligatoire). */
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/api/utilisateurs")
 @Tag(name = "Administration", description = "Statut et type des comptes, liaison Keycloak, journal des actions")
 public class AdministrationController {

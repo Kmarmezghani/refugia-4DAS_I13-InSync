@@ -31,8 +31,8 @@ public class OpenApiConfig {
                 // Bouton "Authorize" : le token est demande a Keycloak
                 .components(new Components().addSecuritySchemes("keycloak", new SecurityScheme()
                         .type(SecurityScheme.Type.OAUTH2)
-                        .flows(new OAuthFlows().clientCredentials(new OAuthFlow()
-                                .tokenUrl("http://localhost:8180/realms/RefugiaKeycloack/protocol/openid-connect/token")
+                        .flows(new OAuthFlows().password(new OAuthFlow()
+                                .tokenUrl(gatewayUrl + "/realms/RefugiaKeycloack/protocol/openid-connect/token")
                                 .scopes(new Scopes())))))
                 .addSecurityItem(new SecurityRequirement().addList("keycloak"));
     }

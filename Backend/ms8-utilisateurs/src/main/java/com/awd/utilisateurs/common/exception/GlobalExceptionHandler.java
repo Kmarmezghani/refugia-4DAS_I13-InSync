@@ -30,6 +30,16 @@ public class GlobalExceptionHandler {
         return reponse(HttpStatus.CONFLICT, e.getMessage(), req);
     }
 
+    @ExceptionHandler(InscriptionRefuseeException.class)
+    public ResponseEntity<ErrorResponse> refusee(InscriptionRefuseeException e, HttpServletRequest req) {
+        return reponse(HttpStatus.BAD_REQUEST, e.getMessage(), req);
+    }
+
+    @ExceptionHandler(KeycloakIndisponibleException.class)
+    public ResponseEntity<ErrorResponse> keycloak(KeycloakIndisponibleException e, HttpServletRequest req) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), req);
+    }
+
     /** Filet de sécurité : contrainte d'unicité violée en base (e-mail ou keycloakId en double). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> integrite(DataIntegrityViolationException e, HttpServletRequest req) {

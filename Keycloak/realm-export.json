@@ -48,6 +48,38 @@
   "roles": {
     "realm": [
       {
+        "id": "df712b4d-c5f1-4955-b3d2-08cf403fd8e1",
+        "name": "CLIENT",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "e088a1be-c85f-4b43-954a-8a92f49534aa",
+        "attributes": {}
+      },
+      {
+        "id": "a0fcf82c-ef9a-44a1-b4ac-9ee9fb49cd6b",
+        "name": "PERSONNEL",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "e088a1be-c85f-4b43-954a-8a92f49534aa",
+        "attributes": {}
+      },
+      {
+        "id": "ddf7ad43-cd2d-45fd-a78f-d17510b83391",
+        "name": "ADMIN",
+        "description": "",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "PERSONNEL"
+          ]
+        },
+        "clientRole": false,
+        "containerId": "e088a1be-c85f-4b43-954a-8a92f49534aa",
+        "attributes": {}
+      },
+      {
         "id": "305426d0-9c72-4300-b115-ab0418f09a20",
         "name": "offline_access",
         "description": "${role_offline-access}",
@@ -64,7 +96,8 @@
         "composites": {
           "realm": [
             "offline_access",
-            "uma_authorization"
+            "uma_authorization",
+            "CLIENT"
           ],
           "client": {
             "account": [
@@ -300,6 +333,7 @@
           "attributes": {}
         }
       ],
+      "ms8-utilisateurs": [],
       "security-admin-console": [],
       "admin-cli": [],
       "account-console": [],
@@ -472,6 +506,28 @@
       "realmRoles": [
         "default-roles-refugiakeycloack"
       ],
+      "notBefore": 0,
+      "groups": []
+    },
+    {
+      "id": "bb2ecbea-50ab-4241-bae8-7817f16505dd",
+      "username": "service-account-ms8-utilisateurs",
+      "emailVerified": false,
+      "createdTimestamp": 1797513249923,
+      "enabled": true,
+      "totp": false,
+      "serviceAccountClientId": "ms8-utilisateurs",
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-refugiakeycloack"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users"
+        ]
+      },
       "notBefore": 0,
       "groups": []
     }
@@ -710,7 +766,7 @@
       "consentRequired": false,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
       "publicClient": false,
       "frontchannelLogout": true,
@@ -760,6 +816,110 @@
         },
         {
           "id": "ce2b8048-7fff-4f81-bde4-7788e083c7a8",
+          "name": "Client Host",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientHost",
+            "introspection.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientHost",
+            "jsonType.label": "String"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "organization",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    },
+    {
+      "id": "aff87661-d0ca-4273-a590-2792be6de4f4",
+      "clientId": "ms8-utilisateurs",
+      "name": "",
+      "description": "",
+      "rootUrl": "",
+      "adminUrl": "",
+      "baseUrl": "",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "**********",
+      "redirectUris": [
+        "/*"
+      ],
+      "webOrigins": [
+        "/*"
+      ],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "realm_client": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "client.secret.creation.time": "1797513249",
+        "backchannel.logout.session.required": "true",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "display.on.consent.screen": "false",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "id": "1fdaee26-7a6c-4042-a31a-64056231aeed",
+          "name": "Client ID",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "client_id",
+            "introspection.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "client_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "id": "8bdbf141-1072-4f38-85fe-b3c521812104",
+          "name": "Client IP Address",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientAddress",
+            "introspection.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientAddress",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "id": "766dbb91-18ae-4736-a614-1b04cdea9b4e",
           "name": "Client Host",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
