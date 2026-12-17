@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import com.awd.visites.event.DonneesVisite;
 import java.util.Map;
 
 @Service
@@ -111,11 +112,7 @@ public class CreneauService {
 
         // Événement asynchrone : VisiteAnnulée, une fois par visite annulée
         for (Visite visite : visites) {
-            eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
-                    "visiteId", visite.getId(),
-                    "visiteurId", visite.getVisiteurId(),
-                    "animalId", visite.getAnimalId(),
-                    "motif", motif));
+            eventPublisher.publier("visite.annulee", "VisiteAnnulée", DonneesVisite.annulee(visite, motif));
         }
     }
 

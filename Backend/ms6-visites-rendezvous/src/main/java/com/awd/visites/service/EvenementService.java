@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 @Service
@@ -61,11 +62,15 @@ public class EvenementService {
 
         // Événement asynchrone : EvenementAnnulé
         List<String> participantIds = inscriptions.stream().map(Inscription::getParticipantId).toList();
+        Map<String, String> emails = new HashMap<>();
+        inscriptions.stream().filter(i -> i.getParticipantEmail() != null)
+                .forEach(i -> emails.put(i.getParticipantId(), i.getParticipantEmail()));
         eventPublisher.publier("evenement.annule", "EvenementAnnulé", Map.of(
                 "evenementId", evenement.getId(),
                 "titre", evenement.getTitre(),
                 "date", evenement.getDate().toString(),
-                "participantIds", participantIds));
+                "participantIds", participantIds,
+                "participantEmails", emails));
 
         return mapper.toResponse(evenementRepository.save(evenement));
     }

@@ -4,6 +4,8 @@ import com.awd.visites.client.AnimalGateway;
 import com.awd.visites.client.AnimalDto;
 import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
+import com.awd.visites.common.security.EmailConnecte;
+import com.awd.visites.event.DonneesVisite;
 import com.awd.visites.dto.VisiteRequest;
 import com.awd.visites.dto.VisiteResponse;
 import com.awd.visites.entity.Creneau;
@@ -52,14 +54,11 @@ public class VisiteService {
         Visite visite = mapper.toEntity(request);
         visite.setNomAnimal(animal.nom());
         visite.setEspece(animal.espece());
+        visite.setVisiteurEmail(EmailConnecte.pour(request.visiteurId()));
         Visite enregistree = visiteRepository.save(visite);
 
         // Événement asynchrone : VisiteCréée
-        eventPublisher.publier("visite.creee", "VisiteCréée", Map.of(
-                "visiteId", enregistree.getId(),
-                "visiteurId", enregistree.getVisiteurId(),
-                "animalId", enregistree.getAnimalId(),
-                "date", creneau.getDate().toString()));
+        eventPublisher.publier("visite.creee", "VisiteCréée", DonneesVisite.creee(enregistree, creneau.getDate().toString()));
         return mapper.toResponse(enregistree);
     }
 
@@ -103,11 +102,7 @@ public class VisiteService {
         });
 
         // Événement asynchrone : VisiteAnnulée
-        eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
-                "visiteId", visite.getId(),
-                "visiteurId", visite.getVisiteurId(),
-                "animalId", visite.getAnimalId(),
-                "motif", motif != null ? motif : ""));
+        eventPublisher.publier("visite.annulee", "VisiteAnnulée", DonneesVisite.annulee(visite, motif));
     }
 
     @Transactional
@@ -134,11 +129,7 @@ public class VisiteService {
                 creneau.libererPlace();
                 creneauRepository.save(creneau);
 
-                eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
-                        "visiteId", visite.getId(),
-                        "visiteurId", visite.getVisiteurId(),
-                        "animalId", visite.getAnimalId(),
-                        "motif", motif));
+                eventPublisher.publier("visite.annulee", "VisiteAnnulée", DonneesVisite.annulee(visite, motif));
             });
         }
     }
