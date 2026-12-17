@@ -20,6 +20,8 @@ public class Inscription {
     @Column(nullable = false)
     private String participantId;    // utilisateur géré par un autre service
 
+    private String participantEmail; // e-mail du participant (token), garde pour que MS7 puisse lui ecrire
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutInscription statut;

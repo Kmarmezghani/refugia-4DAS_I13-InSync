@@ -32,6 +32,8 @@ public class Visite {
 
     private String motifAnnulation;
 
+    private String visiteurEmail;   // e-mail du visiteur (token), garde pour que MS7 puisse lui ecrire
+
     @Column(nullable = false)
     private LocalDateTime dateCreation;
 
