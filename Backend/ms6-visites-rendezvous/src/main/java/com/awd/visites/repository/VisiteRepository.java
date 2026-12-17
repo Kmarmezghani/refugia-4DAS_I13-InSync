@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface VisiteRepository extends JpaRepository<Visite, Long> {
 
-    List<Visite> findByVisiteurId(Long visiteurId);
+    List<Visite> findByVisiteurId(String visiteurId);
 
     List<Visite> findByCreneauId(Long creneauId);
 
@@ -16,7 +16,7 @@ public interface VisiteRepository extends JpaRepository<Visite, Long> {
 
     List<Visite> findByAnimalId(Long animalId);
 
-    List<Visite> findByVisiteurIdAndAnimalId(Long visiteurId, Long animalId);
+    List<Visite> findByVisiteurIdAndAnimalId(String visiteurId, Long animalId);
 
     List<Visite> findByAnimalIdAndStatut(Long animalId, StatutVisite statut);
 }
