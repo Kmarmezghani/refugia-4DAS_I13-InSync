@@ -1,6 +1,6 @@
 package com.awd.visites.service;
 
-import com.awd.visites.client.AnimalClient;
+import com.awd.visites.client.AnimalGateway;
 import com.awd.visites.client.AnimalDto;
 import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
@@ -29,7 +29,7 @@ public class VisiteService {
     private final VisiteRepository visiteRepository;
     private final CreneauRepository creneauRepository;
     private final VisiteMapper mapper;
-    private final AnimalClient animalClient;
+    private final AnimalGateway animalGateway;
     private final EventPublisher eventPublisher;
 
     @Transactional
@@ -41,7 +41,7 @@ public class VisiteService {
         }
 
         // Appel synchrone à MS1 : l'animal doit exister et être DISPONIBLE
-        AnimalDto animal = animalClient.getAnimal(request.animalId());
+        AnimalDto animal = animalGateway.getAnimal(request.animalId());
         if (!"DISPONIBLE".equals(animal.statut())) {
             throw new ConflictException("L'animal n'est pas disponible pour une visite (statut : " + animal.statut() + ")");
         }

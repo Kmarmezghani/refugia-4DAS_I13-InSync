@@ -1,0 +1,105 @@
+# Refugia - compose commun a l'equipe : Eureka, Gateway, Keycloak, RabbitMQ + MS6 et sa base
+# Chaque equipier ajoute ici son microservice (et sa base) sur le modele de ms6-visites
+# Lancer (depuis le dossier Backend) : docker compose up --build
+services:
+
+  # ---------- Eureka (annuaire des microservices) ----------
+  eureka-server:
+    build: ./eureka
+    image: ${DOCKERHUB_USER:-local}/eureka:1.0
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+
+  # ---------- Keycloak (realm RefugiaKeycloack importe automatiquement) ----------
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: keycloak
+    restart: unless-stopped
+    command: start-dev --http-port=8180 --import-realm
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      # le token porte toujours l'adresse http://localhost:8180 (celle que verifient les microservices)
+      - KC_HOSTNAME=http://localhost:8180
+      - KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true
+    ports:
+      - "8180:8180"
+    volumes:
+      - ../Keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      # garde les utilisateurs et les secrets (sinon perdus a chaque recreation du conteneur)
+      - keycloak_db:/opt/keycloak/data
+
+  # ---------- Gateway (point d'entree : http://localhost:8085) ----------
+  api-gateway:
+    build: ./Gateway
+    image: ${DOCKERHUB_USER:-local}/gateway:1.0
+    container_name: api-gateway
+    ports:
+      - "8085:8085"
+    depends_on:                # ordre du prof : Gateway apres Eureka, les bases et les microservices
+      - eureka-server
+      - keycloak
+      - ms6-visites
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      # la route "keycloak" du Gateway pointe vers le conteneur keycloak
+      - KEYCLOAK_URL=http://keycloak:8180
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+
+  # ---------- Base PostgreSQL de MS6 ----------
+  postgres-ms6:
+    image: postgres:16
+    container_name: postgres-ms6
+    restart: unless-stopped
+    ports:
+      - "5433:5432"          # 5433 sur le PC pour ne pas gener ton PostgreSQL local (5432)
+    environment:
+      - POSTGRES_DB=visite_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+    volumes:
+      - ms6_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d visite_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------- RabbitMQ (evenements) ----------
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"        # interface web : http://localhost:15672 (guest / guest)
+
+  # ---------- MS6 Visites et rendez-vous ----------
+  ms6-visites:
+    build: ./ms6-visites-rendezvous
+    image: ${DOCKERHUB_USER:-local}/ms6-visites:1.0
+    container_name: ms6-visites
+    ports:
+      - "8060:8060"
+    depends_on:
+      postgres-ms6:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-ms6:5432/visite_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - EUREKA_INSTANCE_HOSTNAME=ms6-visites
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+
+volumes:
+  ms6_pgdata:
+  keycloak_db:
