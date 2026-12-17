@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 public record InscriptionResponse(
         Long id,
         Long evenementId,
-        Long participantId,
+        String participantId,
         StatutInscription statut,
         LocalDateTime dateInscription
 ) {}

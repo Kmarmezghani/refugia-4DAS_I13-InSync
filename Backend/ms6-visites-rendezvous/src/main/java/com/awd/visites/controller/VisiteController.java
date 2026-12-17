@@ -24,7 +24,7 @@ public class VisiteController {
     }
 
     @GetMapping
-    public List<VisiteResponse> lister(@RequestParam(required = false) Long visiteurId,
+    public List<VisiteResponse> lister(@RequestParam(required = false) String visiteurId,
                                        @RequestParam(required = false) Long animalId) {
         return visiteService.lister(visiteurId, animalId);
     }
