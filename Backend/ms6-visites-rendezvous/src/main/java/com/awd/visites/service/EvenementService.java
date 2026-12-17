@@ -60,7 +60,7 @@ public class EvenementService {
         inscriptionRepository.saveAll(inscriptions);
 
         // Événement asynchrone : EvenementAnnulé
-        List<Long> participantIds = inscriptions.stream().map(Inscription::getParticipantId).toList();
+        List<String> participantIds = inscriptions.stream().map(Inscription::getParticipantId).toList();
         eventPublisher.publier("evenement.annule", "EvenementAnnulé", Map.of(
                 "evenementId", evenement.getId(),
                 "titre", evenement.getTitre(),

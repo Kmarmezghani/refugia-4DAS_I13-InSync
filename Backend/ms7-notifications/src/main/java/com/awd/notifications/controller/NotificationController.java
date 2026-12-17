@@ -4,6 +4,7 @@ import com.awd.notifications.dto.NotificationResponse;
 import com.awd.notifications.entity.StatutNotification;
 import com.awd.notifications.mapper.NotificationMapper;
 import com.awd.notifications.service.NotificationQueryService;
+import com.awd.notifications.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -13,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotificationController {
 
     private final NotificationQueryService service;
+    private final NotificationService notificationService;
 
     @Operation(summary = "Mes notifications (userId temporaire, remplacé par le jeton Keycloak)")
     @GetMapping("/moi")
@@ -47,6 +50,12 @@ public class NotificationController {
     @PatchMapping("/{id}/lue")
     public NotificationResponse marquerLue(@PathVariable String id) {
         return NotificationMapper.toResponse(service.marquerLue(id));
+    }
+
+    @Operation(summary = "Renvoyer une notification en ECHEC (ADMIN)")
+    @PostMapping("/{id}/renvoyer")
+    public NotificationResponse renvoyer(@PathVariable String id) {
+        return NotificationMapper.toResponse(notificationService.renvoyer(id));
     }
 
     @Operation(summary = "Liste complète des notifications (ADMIN)")

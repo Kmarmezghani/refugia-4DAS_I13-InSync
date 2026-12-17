@@ -63,7 +63,7 @@ public class VisiteService {
     }
 
     @Transactional(readOnly = true)
-    public List<VisiteResponse> lister(Long visiteurId, Long animalId) {
+    public List<VisiteResponse> lister(String visiteurId, Long animalId) {
         List<Visite> visites;
         if (visiteurId != null && animalId != null) {
             visites = visiteRepository.findByVisiteurIdAndAnimalId(visiteurId, animalId);

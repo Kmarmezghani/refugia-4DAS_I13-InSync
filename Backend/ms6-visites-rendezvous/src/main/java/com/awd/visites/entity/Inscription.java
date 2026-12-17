@@ -18,7 +18,7 @@ public class Inscription {
     private Long evenementId;      // évènement de MS6, simple champ
 
     @Column(nullable = false)
-    private Long participantId;    // utilisateur géré par un autre service
+    private String participantId;    // utilisateur géré par un autre service
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

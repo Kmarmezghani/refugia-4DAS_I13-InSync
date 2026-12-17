@@ -18,6 +18,11 @@ public class GlobalExceptionHandler {
         return reponse(HttpStatus.NOT_FOUND, ex.getMessage(), req);
     }
 
+    @ExceptionHandler(NotificationNonRenvoyableException.class)
+    public ResponseEntity<ApiError> nonRenvoyable(NotificationNonRenvoyableException ex, HttpServletRequest req) {
+        return reponse(HttpStatus.CONFLICT, ex.getMessage(), req);
+    }
+
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, ConstraintViolationException.class})
     public ResponseEntity<ApiError> requeteInvalide(Exception ex, HttpServletRequest req) {
         return reponse(HttpStatus.BAD_REQUEST, "Paramètre invalide : " + ex.getMessage(), req);
