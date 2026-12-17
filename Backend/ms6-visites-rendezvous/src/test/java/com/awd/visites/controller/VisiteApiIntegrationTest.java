@@ -1,0 +1,250 @@
+package com.awd.visites.controller;
+
+import com.awd.visites.client.AnimalClient;
+import com.awd.visites.client.AnimalDto;
+import com.awd.visites.entity.Creneau;
+import com.awd.visites.entity.StatutVisite;
+import com.awd.visites.entity.Visite;
+import com.awd.visites.event.EventPublisher;
+import com.awd.visites.repository.CreneauRepository;
+import com.awd.visites.repository.VisiteRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Test d'integration : vraie base H2, vraie securite (roles et identifiant du token),
+ * MS1, RabbitMQ et Keycloak sont simules.
+ */
+@SpringBootTest(classes = com.awd.visites.Ms6VisitesRendezvousApplication.class)
+@AutoConfigureMockMvc
+class VisiteApiIntegrationTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private CreneauRepository creneauRepository;
+    @Autowired private VisiteRepository visiteRepository;
+
+    @MockitoBean private JwtDecoder jwtDecoder;
+    @MockitoBean private AnimalClient animalClient;
+    @MockitoBean private EventPublisher eventPublisher;
+
+    @BeforeEach
+    void preparer() {
+        when(animalClient.getAnimal(1L)).thenReturn(new AnimalDto(1L, "Rex", "CHIEN", "DISPONIBLE"));
+        when(animalClient.getAnimal(2L)).thenReturn(new AnimalDto(2L, "Luna", "CHAT", "ADOPTE"));
+    }
+
+    @AfterEach
+    void nettoyer() {
+        visiteRepository.deleteAll();
+        creneauRepository.deleteAll();
+    }
+
+    // ---------- outils ----------
+
+    /** Un utilisateur connecte avec le role CLIENT ; 'id' joue le role du keycloakId (sub du token). */
+    private static RequestPostProcessor client(String id) {
+        return jwt().jwt(j -> j.subject(id)).authorities(new SimpleGrantedAuthority("ROLE_CLIENT"));
+    }
+
+    private static RequestPostProcessor personnel() {
+        return jwt().jwt(j -> j.subject("staff-1")).authorities(new SimpleGrantedAuthority("ROLE_PERSONNEL"));
+    }
+
+    private Creneau creneau(LocalDateTime debut) {
+        return creneauRepository.save(Creneau.builder()
+                .date(debut.toLocalDate())
+                .heureDebut(debut.toLocalTime().withNano(0))
+                .heureFin(debut.toLocalTime().withNano(0).plusMinutes(30))
+                .capacite(2)
+                .placesRestantes(2)
+                .build());
+    }
+
+    private Visite visite(String visiteurId, Creneau creneau) {
+        return visiteRepository.save(Visite.builder()
+                .visiteurId(visiteurId)
+                .animalId(1L)
+                .nomAnimal("Rex")
+                .espece("CHIEN")
+                .creneauId(creneau.getId())
+                .statut(StatutVisite.CONFIRMEE)
+                .build());
+    }
+
+    private String jsonVisite(String visiteurId, long animalId, long creneauId) {
+        return """
+                {"visiteurId": "%s", "animalId": %d, "creneauId": %d}
+                """.formatted(visiteurId, animalId, creneauId);
+    }
+
+    // ---------- acces public et securite ----------
+
+    @Test
+    void listerLesCreneaux_estPublic() throws Exception {
+        mockMvc.perform(get("/api/visites/creneaux"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void reserverUneVisite_sansToken_401() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+
+        mockMvc.perform(post("/api/visites")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonVisite("user-1", 1, c.getId())))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void creerUnCreneau_parUnClient_403() throws Exception {
+        mockMvc.perform(post("/api/visites/creneaux")
+                        .with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date": "%s", "heureDebut": "10:00:00", "heureFin": "10:30:00", "capacite": 2}
+                                """.formatted(LocalDate.now().plusDays(5))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void creerUnCreneau_parLePersonnel_201() throws Exception {
+        mockMvc.perform(post("/api/visites/creneaux")
+                        .with(personnel())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date": "%s", "heureDebut": "10:00:00", "heureFin": "10:30:00", "capacite": 2}
+                                """.formatted(LocalDate.now().plusDays(5))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.placesRestantes").value(2));
+    }
+
+    // ---------- reservation d'une visite ----------
+
+    @Test
+    void reserverUneVisite_pourSoiMeme_201_avecLesDonneesDeMS1() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+
+        mockMvc.perform(post("/api/visites")
+                        .with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonVisite("user-1", 1, c.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.visiteurId").value("user-1"))
+                .andExpect(jsonPath("$.statut").value("CONFIRMEE"))
+                .andExpect(jsonPath("$.nomAnimal").value("Rex"))
+                .andExpect(jsonPath("$.espece").value("CHIEN"));
+    }
+
+    @Test
+    void reserverUneVisite_pourUnAutreUtilisateur_403() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+
+        mockMvc.perform(post("/api/visites")
+                        .with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonVisite("user-2", 1, c.getId())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reserverUneVisite_animalNonDisponible_409() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+
+        mockMvc.perform(post("/api/visites")
+                        .with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonVisite("user-1", 2, c.getId())))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void reserverUneVisite_creneauInexistant_404() throws Exception {
+        mockMvc.perform(post("/api/visites")
+                        .with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonVisite("user-1", 1, 999999)))
+                .andExpect(status().isNotFound());
+    }
+
+    // ---------- consultation ----------
+
+    @Test
+    void listerSesVisites_ok_maisPasCellesDUnAutre() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+        visite("user-1", c);
+
+        mockMvc.perform(get("/api/visites").param("visiteurId", "user-1").with(client("user-1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].visiteurId").value("user-1"));
+
+        mockMvc.perform(get("/api/visites").param("visiteurId", "user-1").with(client("user-2")))
+                .andExpect(status().isForbidden());
+    }
+
+    // ---------- annulation et regle des 24 h ----------
+
+    @Test
+    void annulerUneVisite_clientMoinsDe24h_409() throws Exception {
+        Visite v = visite("user-1", creneau(LocalDateTime.now().plusHours(5)));
+
+        mockMvc.perform(delete("/api/visites/" + v.getId()).with(client("user-1")))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void annulerUneVisite_personnelMoinsDe24h_204() throws Exception {
+        Visite v = visite("user-1", creneau(LocalDateTime.now().plusHours(5)));
+
+        mockMvc.perform(delete("/api/visites/" + v.getId()).with(personnel()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void annulerUneVisite_clientPlusDe24h_204() throws Exception {
+        Visite v = visite("user-1", creneau(LocalDateTime.now().plusDays(3)));
+
+        mockMvc.perform(delete("/api/visites/" + v.getId()).with(client("user-1")))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void annulerLaVisiteDUnAutre_403() throws Exception {
+        Visite v = visite("user-1", creneau(LocalDateTime.now().plusDays(3)));
+
+        mockMvc.perform(delete("/api/visites/" + v.getId()).with(client("user-2")))
+                .andExpect(status().isForbidden());
+    }
+
+    // ---------- marquer effectuee (reserve au personnel) ----------
+
+    @Test
+    void marquerEffectuee_client_403_personnel_200() throws Exception {
+        Visite v = visite("user-1", creneau(LocalDateTime.now().plusDays(3)));
+
+        mockMvc.perform(patch("/api/visites/" + v.getId() + "/effectuee").with(client("user-1")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch("/api/visites/" + v.getId() + "/effectuee").with(personnel()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("EFFECTUEE"));
+    }
+}
