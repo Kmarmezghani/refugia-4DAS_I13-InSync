@@ -15,7 +15,7 @@ public class Visite {
     private Long id;
 
     @Column(nullable = false)
-    private Long visiteurId;      // utilisateur (géré par un autre service)
+    private String visiteurId;      // utilisateur (géré par un autre service)
 
     @Column(nullable = false)
     private Long animalId;        // animal (MS1), simple champ, pas de clé étrangère

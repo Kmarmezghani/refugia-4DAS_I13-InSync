@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 public record VisiteResponse(
         Long id,
-        Long visiteurId,
+        String visiteurId,
         Long animalId,
         String nomAnimal,
         String espece,
