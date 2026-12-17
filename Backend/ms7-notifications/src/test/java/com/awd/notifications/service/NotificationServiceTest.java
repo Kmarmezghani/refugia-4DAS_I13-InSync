@@ -15,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.env.Environment;
 import org.springframework.mail.MailSendException;
 
 import java.util.List;
@@ -41,8 +40,6 @@ class NotificationServiceTest {
     NotificationRepository repository;
     @Mock
     EmailService emailService;
-    @Mock
-    Environment environment;
     @InjectMocks
     NotificationService service;
 
@@ -143,6 +140,21 @@ class NotificationServiceTest {
         List<Notification> resultat = service.traiter("evenement.annule", e);
 
         assertThat(resultat).extracting(Notification::getDestinataireId).containsExactly("u1", "u2");
+    }
+
+    @Test
+    void evenementAnnuleUtiliseLesAdressesConnuesDesParticipants() {
+        EventEnvelope e = evenement("evenement.annule", Map.of(
+                "evenementId", 9, "titre", "Journée portes ouvertes", "date", "2026-12-24",
+                "participantIds", List.of("u1", "u2"),
+                "participantEmails", Map.of("u1", "u1@mail.tn")));
+
+        List<Notification> resultat = service.traiter("evenement.annule", e);
+
+        assertThat(resultat).hasSize(2);
+        assertThat(resultat.get(0).getStatut()).isEqualTo(StatutNotification.ENVOYEE);
+        assertThat(resultat.get(1).getStatut()).isEqualTo(StatutNotification.ECHEC);
+        verify(emailService).envoyer(eq("u1@mail.tn"), eq("Événement annulé"), anyString());
     }
 
     @Test

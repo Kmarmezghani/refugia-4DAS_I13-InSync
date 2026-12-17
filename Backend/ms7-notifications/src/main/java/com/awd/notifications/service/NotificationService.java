@@ -9,7 +9,6 @@ import com.awd.notifications.entity.StatutNotification;
 import com.awd.notifications.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -26,7 +25,6 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final EmailService emailService;
-    private final Environment environment;
 
     /** Crée et enregistre les notifications d'un événement. Retourne celles qui sont nouvelles. */
     public List<Notification> traiter(String cle, EventEnvelope e) {
@@ -127,9 +125,14 @@ public class NotificationService {
 
             case "evenement.annule" -> {
                 Object ids = d.get("participantIds");
+                Map<?, ?> emails = Map.of();
+                if (d.get("participantEmails") instanceof Map<?, ?> adresses) {
+                    emails = adresses;
+                }
                 if (ids instanceof List<?> liste) {
                     for (Object id : liste) {
-                        l.add(email(e, String.valueOf(id), null,
+                        Object adresse = emails.get(String.valueOf(id));
+                        l.add(email(e, String.valueOf(id), adresse == null ? null : adresse.toString(),
                                 "Événement annulé",
                                 "L'événement « " + s(d, "titre") + " » du " + s(d, "date") + " est annulé."));
                     }
@@ -160,13 +163,6 @@ public class NotificationService {
         if (n.getCanal() == Canal.INTERNE) {
             marquerEnvoyee(n);
             return;
-        }
-        if ((n.getDestinataireEmail() == null || n.getDestinataireEmail().isBlank()) && n.getDestinataireId() != null) {
-            // TEMPORAIRE (tests) : e-mail par défaut d'un utilisateur, défini dans application.properties
-            String emailTest = environment.getProperty("notifications.test-emails." + n.getDestinataireId());
-            if (emailTest != null && !emailTest.isBlank()) {
-                n.setDestinataireEmail(emailTest);
-            }
         }
         if (n.getDestinataireEmail() == null || n.getDestinataireEmail().isBlank()) {
             log.warn("Pas d'adresse e-mail pour {} : notification en ECHEC", n.getDestinataireId());
