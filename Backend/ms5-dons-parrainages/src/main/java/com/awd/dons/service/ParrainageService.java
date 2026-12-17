@@ -5,6 +5,7 @@ import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.ResourceNotFoundException;
 import com.awd.dons.dto.*;
 import com.awd.dons.entity.*;
+import com.awd.dons.event.EventPublisher;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.mapper.ParrainageMapper;
 import com.awd.dons.repository.PaiementRepository;
@@ -28,6 +29,7 @@ public class ParrainageService {
     private final PaiementService paiementService;
     private final AnimalClient animalClient;
     private final UtilisateurVerifier utilisateurVerifier;
+    private final EventPublisher eventPublisher;
 
     public ParrainageResponse creer(ParrainageRequest req) {
         utilisateurVerifier.verifierDonateur(req.donateurId());
@@ -49,6 +51,8 @@ public class ParrainageService {
         p.setDateDebut(LocalDate.now());
         p.setStatut(StatutParrainage.ACTIF);
         p = parrainageRepository.save(p);
+
+        eventPublisher.parrainageCree(p);
 
         return ParrainageMapper.toResponse(p);
     }
@@ -79,7 +83,13 @@ public class ParrainageService {
         if (nouveau == StatutParrainage.TERMINE) {
             p.setDateFin(LocalDate.now());
         }
-        return ParrainageMapper.toResponse(parrainageRepository.save(p));
+        p = parrainageRepository.save(p);
+
+        if (nouveau == StatutParrainage.TERMINE) {
+            eventPublisher.parrainageTermine(p);
+        }
+
+        return ParrainageMapper.toResponse(p);
     }
 
     public PaiementResponse payerMois(String id, PaiementParrainageRequest req) {
@@ -125,8 +135,9 @@ public class ParrainageService {
             p.setStatut(StatutParrainage.TERMINE);
             p.setDateFin(LocalDate.now());
         }
-        parrainageRepository.saveAll(enCours);
-        return enCours.size();
+        List<Parrainage> sauvegardes = parrainageRepository.saveAll(enCours);
+        sauvegardes.forEach(eventPublisher::parrainageTermine);
+        return sauvegardes.size();
     }
 
     private Parrainage getEntity(String id) {

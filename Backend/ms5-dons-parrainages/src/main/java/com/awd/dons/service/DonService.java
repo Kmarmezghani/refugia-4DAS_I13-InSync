@@ -12,6 +12,7 @@ import com.awd.dons.entity.Paiement;
 import com.awd.dons.entity.Recu;
 import com.awd.dons.entity.StatutDon;
 import com.awd.dons.entity.StatutPaiement;
+import com.awd.dons.event.EventPublisher;
 import com.awd.dons.mapper.DonMapper;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.repository.DonRepository;
@@ -32,6 +33,7 @@ public class DonService {
     private final PaiementService paiementService;
     private final AnimalClient animalClient;
     private final UtilisateurVerifier utilisateurVerifier;
+    private final EventPublisher eventPublisher;
 
     public DonResponse creer(DonRequest req) {
         utilisateurVerifier.verifierDonateur(req.donateurId());
@@ -77,7 +79,9 @@ public class DonService {
         Paiement enregistre = paiementService.enregistrerAvecRecu(paiement);
 
         don.setStatut(StatutDon.VALIDE);
-        donRepository.save(don);
+        don = donRepository.save(don);
+
+        eventPublisher.donValide(don, enregistre);
 
         return PaiementMapper.toResponse(enregistre, enregistre.getRecu());
     }
