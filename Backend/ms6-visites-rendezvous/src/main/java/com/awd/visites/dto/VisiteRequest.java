@@ -1,12 +1,9 @@
 package com.awd.visites.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record VisiteRequest(
-        @NotBlank String visiteurId,
+        String visiteurId,   // facultatif : par defaut, le compte connecte (token)
         @NotNull Long animalId,
-        @NotNull Long creneauId,
-        String nomAnimal,
-        String espece
+        @NotNull Long creneauId
 ) {}

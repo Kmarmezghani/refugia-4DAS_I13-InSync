@@ -1,6 +1,10 @@
-# Refugia - compose commun a l'equipe : Eureka, Gateway, Keycloak, RabbitMQ + MS6 et sa base
-# Chaque equipier ajoute ici son microservice (et sa base) sur le modele de ms6-visites
+# Refugia - compose commun a l'equipe : Eureka, Gateway, Keycloak, RabbitMQ, PostgreSQL (une seule image),
+# MS6 (visites) et MS8 (utilisateurs) ; MS1 (animaux) sera ajoute par son proprietaire (Dockerfile + service
+# sur le modele de ms6-visites, base animal_db deja creee par postgres/init-bases.sql)
+# Chaque equipier ajoute ici son microservice sur le modele de ms6-visites, et sa base dans postgres/init-bases.sql
 # Lancer (depuis le dossier Backend) : docker compose up --build
+# MS8 a besoin du secret du client "ms8-utilisateurs" (Keycloak > Clients > ms8-utilisateurs > Credentials) :
+# le mettre dans le fichier Backend/.env (jamais dans un commit) :  KEYCLOAK_CLIENT_SECRET=...
 services:
 
   # ---------- Eureka (annuaire des microservices) ----------
@@ -41,30 +45,33 @@ services:
       - eureka-server
       - keycloak
       - ms6-visites
+      - ms8-utilisateurs
     environment:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       # la route "keycloak" du Gateway pointe vers le conteneur keycloak
       - KEYCLOAK_URL=http://keycloak:8180
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
-  # ---------- Base PostgreSQL de MS6 ----------
-  postgres-ms6:
+  # ---------- PostgreSQL : UNE seule image pour MS1, MS6 et MS8 (une base chacun) ----------
+  postgres:
     image: postgres:16
-    container_name: postgres-ms6
+    container_name: postgres
     restart: unless-stopped
     ports:
       - "5433:5432"          # 5433 sur le PC pour ne pas gener ton PostgreSQL local (5432)
     environment:
-      - POSTGRES_DB=visite_db
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
     volumes:
-      - ms6_pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
+      # cree visite_db, animal_db et user_db au premier demarrage
+      - ./postgres/init-bases.sql:/docker-entrypoint-initdb.d/init-bases.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d visite_db"]
+      # prete seulement quand la derniere base (user_db) existe
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -d user_db -c 'select 1'"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   # ---------- RabbitMQ (evenements) ----------
   rabbitmq:
@@ -83,7 +90,7 @@ services:
     ports:
       - "8060:8060"
     depends_on:
-      postgres-ms6:
+      postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_started
@@ -92,7 +99,7 @@ services:
       keycloak:
         condition: service_started
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-ms6:5432/visite_db
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/visite_db
       - SPRING_DATASOURCE_USERNAME=postgres
       - DB_PASSWORD=${DB_PASSWORD:-postgres}
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -100,6 +107,31 @@ services:
       - EUREKA_INSTANCE_HOSTNAME=ms6-visites
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
+  # ---------- MS8 Utilisateurs ----------
+  ms8-utilisateurs:
+    build: ./ms8-utilisateurs
+    image: ${DOCKERHUB_USER:-local}/ms8-utilisateurs:1.0
+    container_name: ms8-utilisateurs
+    ports:
+      - "8090:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/user_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - EUREKA_INSTANCE_HOSTNAME=ms8-utilisateurs
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+      # MS8 cree les comptes dans Keycloak avec son client "ms8-utilisateurs"
+      - KEYCLOAK_ADMIN_URL=http://keycloak:8180
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
+
 volumes:
-  ms6_pgdata:
+  pgdata:
   keycloak_db:

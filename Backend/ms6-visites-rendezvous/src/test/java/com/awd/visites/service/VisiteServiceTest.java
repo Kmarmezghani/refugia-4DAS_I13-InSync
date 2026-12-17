@@ -69,7 +69,7 @@ class VisiteServiceTest {
     }
 
     private VisiteRequest requete() {
-        return new VisiteRequest("user-1", 1L, 1L, null, null);
+        return new VisiteRequest("user-1", 1L, 1L);
     }
 
     // ---------- creer ----------

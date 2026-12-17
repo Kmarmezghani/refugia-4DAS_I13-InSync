@@ -14,8 +14,6 @@ public class VisiteMapper {
                 .visiteurId(request.visiteurId())
                 .animalId(request.animalId())
                 .creneauId(request.creneauId())
-                .nomAnimal(request.nomAnimal())
-                .espece(request.espece())
                 .statut(StatutVisite.CONFIRMEE)
                 .build();
     }
