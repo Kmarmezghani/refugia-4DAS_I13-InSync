@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -78,12 +79,20 @@ public class VisiteService {
     }
 
     @Transactional
-    public void annuler(Long id, String motif) {
+    public void annuler(Long id, String motif, boolean personnel) {
         Visite visite = trouver(id);
         if (visite.getStatut() != StatutVisite.CONFIRMEE) {
             throw new ConflictException("Seule une visite confirmée peut être annulée");
         }
-        // TODO (S7) : règle des 24 h pour un visiteur (avec Keycloak).
+        // Règle des 24 h : un visiteur (CLIENT) ne peut plus annuler moins de 24 h avant la visite.
+        if (!personnel) {
+            Creneau creneauVisite = creneauRepository.findById(visite.getCreneauId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Créneau introuvable : " + visite.getCreneauId()));
+            LocalDateTime debut = LocalDateTime.of(creneauVisite.getDate(), creneauVisite.getHeureDebut());
+            if (LocalDateTime.now().isAfter(debut.minusHours(24))) {
+                throw new ConflictException("Une visite ne peut plus être annulée moins de 24 h avant son début");
+            }
+        }
         visite.setStatut(StatutVisite.ANNULEE);
         visite.setMotifAnnulation(motif);
         visiteRepository.save(visite);
