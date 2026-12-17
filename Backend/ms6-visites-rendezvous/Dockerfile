@@ -1,14 +1,13 @@
-# ---------- Etape 1 : compiler le projet ----------
+# Etape 1 : compiler le projet (Maven + Java 17)
 FROM maven:3.9-eclipse-temurin-17 AS build
-WORKDIR /app
+WORKDIR /workspace
 COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
 COPY src ./src
-RUN mvn -B -q package -DskipTests
+RUN mvn -q -Dmaven.test.skip=true clean package
 
-# ---------- Etape 2 : image finale (seulement le jar) ----------
+# Etape 2 : image finale avec seulement le jar
 FROM eclipse-temurin:17-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /workspace/target/*.jar app.jar
 EXPOSE 8060
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
