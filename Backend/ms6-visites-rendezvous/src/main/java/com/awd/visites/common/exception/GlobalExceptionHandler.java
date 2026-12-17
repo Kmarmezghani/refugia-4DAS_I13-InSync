@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import feign.codec.DecodeException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -51,6 +52,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DecodeException.class)
     public ResponseEntity<ErrorResponse> handleFeignDecode(DecodeException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_GATEWAY, "Réponse illisible reçue de MS1", request);
+    }
+
+    @ExceptionHandler(CallNotPermittedException.class)
+    public ResponseEntity<ErrorResponse> handleCircuitOuvert(CallNotPermittedException ex, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "MS1 est temporairement indisponible (circuit ouvert)", request);
     }
 
     @ExceptionHandler(FeignException.class)
