@@ -155,6 +155,20 @@ class VisiteApiIntegrationTest {
     }
 
     @Test
+    void reserverUneVisite_sansVisiteurId_prendLeCompteConnecte_201() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+
+        mockMvc.perform(post("/api/visites")
+                        .with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"animalId": 1, "creneauId": %d}
+                                """.formatted(c.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.visiteurId").value("user-1"));
+    }
+
+    @Test
     void reserverUneVisite_pourUnAutreUtilisateur_403() throws Exception {
         Creneau c = creneau(LocalDateTime.now().plusDays(3));
 

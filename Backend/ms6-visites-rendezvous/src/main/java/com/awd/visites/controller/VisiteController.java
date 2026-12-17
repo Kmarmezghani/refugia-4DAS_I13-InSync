@@ -21,9 +21,14 @@ public class VisiteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('PERSONNEL') or #request.visiteurId() == authentication.name")
-    public VisiteResponse creer(@Valid @RequestBody VisiteRequest request) {
-        return visiteService.creer(request);
+    @PreAuthorize("hasRole('PERSONNEL') or #request.visiteurId() == null or #request.visiteurId().isBlank() "
+            + "or #request.visiteurId() == authentication.name")
+    public VisiteResponse creer(@Valid @RequestBody VisiteRequest request, Authentication authentication) {
+        // le visiteur est le compte connecte (id Keycloak du token) ; seul le personnel peut reserver pour quelqu'un d'autre
+        String visiteurId = (request.visiteurId() == null || request.visiteurId().isBlank())
+                ? authentication.getName()
+                : request.visiteurId();
+        return visiteService.creer(new VisiteRequest(visiteurId, request.animalId(), request.creneauId()));
     }
 
     @GetMapping
