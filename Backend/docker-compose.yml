@@ -1,5 +1,5 @@
 # Refugia - compose commun a l'equipe : Eureka, Gateway, Keycloak, RabbitMQ, PostgreSQL (une seule image),
-# MS6 (visites) et MS8 (utilisateurs) ; MS1 (animaux) sera ajoute par son proprietaire (Dockerfile + service
+# MS6 (visites), MS7 (notifications + MongoDB) et MS8 (utilisateurs) ; MS1 (animaux) sera ajoute par son proprietaire (Dockerfile + service
 # sur le modele de ms6-visites, base animal_db deja creee par postgres/init-bases.sql)
 # Chaque equipier ajoute ici son microservice sur le modele de ms6-visites, et sa base dans postgres/init-bases.sql
 # Lancer (depuis le dossier Backend) : docker compose up --build
@@ -132,6 +132,44 @@ services:
       - KEYCLOAK_ADMIN_URL=http://keycloak:8180
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
 
+  # ---------- MongoDB (base de MS7 Notifications) ----------
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    restart: unless-stopped
+    ports:
+      - "27018:27017"        # 27018 sur le PC pour ne pas gener ton MongoDB local (27017)
+    volumes:
+      - mongodata:/data/db
+
+  # ---------- MS7 Notifications (service commun) ----------
+  # Pour envoyer de vrais e-mails : MAIL_USERNAME et MAIL_PASSWORD dans Backend/.env (jamais dans un commit)
+  ms7-notifications:
+    build: ./ms7-notifications
+    image: ${DOCKERHUB_USER:-local}/ms7-notifications:1.0
+    container_name: ms7-notifications
+    ports:
+      - "8070:8070"
+    depends_on:
+      mongo:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongo:27017/notification_db
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - EUREKA_INSTANCE_HOSTNAME=ms7-notifications
+      - EUREKA_INSTANCE_PREFERIPADDRESS=false
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+
 volumes:
   pgdata:
   keycloak_db:
+  mongodata:
