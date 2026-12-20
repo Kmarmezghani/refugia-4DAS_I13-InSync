@@ -1,5 +1,6 @@
 package com.awd.animaux.controller;
 
+import com.awd.animaux.common.security.SecurityConfig;
 import com.awd.animaux.dto.*;
 import com.awd.animaux.entity.Espece;
 import com.awd.animaux.entity.StatutAnimal;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -18,7 +20,7 @@ import java.net.URI;
 /**
  * Fiches des animaux : liste, détail, création, modification, suppression.
  * Les photos, les statuts et les statistiques ont leur propre contrôleur.
- * Les rôles (PERSONNEL, ADMIN) seront vérifiés à l'étape Keycloak.
+ * Lecture (liste, détail) : publique. Écriture : rôle PERSONNEL ou ADMIN (token Keycloak).
  */
 @RestController
 @RequestMapping("/api/animaux")
@@ -32,7 +34,7 @@ public class AnimalController {
     }
 
     @GetMapping
-    @Operation(summary = "Lister et filtrer les animaux (sans filtre de statut, les adoptés sont exclus)")
+    @Operation(summary = "Lister et filtrer les animaux (public ; sans filtre de statut, les adoptés sont exclus)")
     public PageResponse<AnimalResume> lister(@RequestParam(required = false) Espece espece,
                                              @RequestParam(required = false) StatutAnimal statut,
                                              @RequestParam(required = false) Taille taille,
@@ -43,13 +45,14 @@ public class AnimalController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Détail d'une fiche avec ses photos (appelé aussi par MS2 à MS6)")
+    @Operation(summary = "Détail d'une fiche avec ses photos (public ; appelé aussi par MS2 à MS6)")
     public AnimalResponse detail(@PathVariable Long id) {
         return service.detail(id);
     }
 
     @PostMapping
-    @Operation(summary = "Créer une fiche (statut DISPONIBLE, publie AnimalCréé)")
+    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @Operation(summary = "Créer une fiche (PERSONNEL ; statut DISPONIBLE, publie AnimalCréé)")
     public ResponseEntity<AnimalResponse> creer(@Valid @RequestBody AnimalRequest request) {
         AnimalResponse cree = service.creer(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(cree.id()).toUri();
@@ -57,14 +60,16 @@ public class AnimalController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modifier une fiche, hors statut")
+    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @Operation(summary = "Modifier une fiche, hors statut (PERSONNEL)")
     public AnimalResponse modifier(@PathVariable Long id, @Valid @RequestBody AnimalRequest request) {
         return service.modifier(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Supprimer une fiche saisie par erreur (409 si elle a déjà changé de statut)")
+    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @Operation(summary = "Supprimer une fiche saisie par erreur (PERSONNEL ; 409 si elle a déjà changé de statut)")
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
     }
