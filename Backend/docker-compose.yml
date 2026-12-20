@@ -44,6 +44,7 @@ services:
     depends_on:                # ordre du prof : Gateway apres Eureka, les bases et les microservices
       - eureka-server
       - keycloak
+      - ms1-animaux
       - ms6-visites
       - ms8-utilisateurs
     environment:
@@ -105,6 +106,31 @@ services:
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - EUREKA_INSTANCE_HOSTNAME=ms6-visites
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+
+  # ---------- MS1 Animaux ----------
+  ms1-animaux:
+    build: ./ms1-animaux
+    image: ${DOCKERHUB_USER:-local}/ms1-animaux:1.0
+    container_name: ms1-animaux
+    ports:
+      - "8010:8010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/animal_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-postgres}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - EUREKA_INSTANCE_HOSTNAME=ms1-animaux
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
   # ---------- MS8 Utilisateurs ----------
