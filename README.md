@@ -4,7 +4,7 @@ Application web de gestion d'un refuge pour animaux, construite en architecture 
 
 Projet AWD (MT-41) · ESPRIT · Classe 4DAS_I13 · Groupe InSync 3
 
-**Technologies :** Spring Boot · Spring Cloud Gateway · Eureka · OpenFeign · RabbitMQ · Keycloak · MySQL · MongoDB · Swagger / OpenAPI · Docker Compose · React · Git / GitHub
+**Technologies :** Spring Boot · Spring Cloud Gateway · Eureka · OpenFeign · RabbitMQ · Keycloak · MySQL · PostgreSql · MongoDB · Swagger / OpenAPI · Docker Compose · React · Git / GitHub
 
 ## 1. Idée générale et problématique
 
@@ -48,10 +48,10 @@ Le diagramme d'architecture globale est dans `Documentation/Diagrams/`.
 | Service | Responsabilité | Base |
 |---|---|---|
 | `ms1-animaux` | Fiches, statuts et historique des animaux | postgresql |
-| `ms2-demandes-adoption` | Demandes d'adoption et leur suivi | postgresql |
-| `ms3-familles-accueil` | Familles d'accueil et placements | postgresql |
-| `ms4-suivi-veterinaire` | Dossiers médicaux, soins, vaccins | postgresql |
-| `ms5-dons-parrainages` | Dons, parrainages et statistiques | postgresql |
+| `ms2-demandes-adoption` | Demandes d'adoption et leur suivi | MySQL |
+| `ms3-familles-accueil` | Familles d'accueil et placements | MySQL |
+| `ms4-suivi-veterinaire` | Dossiers médicaux, soins, vaccins | MySQL |
+| `ms5-dons-parrainages` | Dons, parrainages et statistiques | MongoDB |
 | `ms6-visites-rendezvous` | Créneaux de visite, événements, liste d'attente | postgresql |
 | `ms7-notifications` | Notifications (service commun) | MongoDB |
 

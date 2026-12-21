@@ -11,9 +11,9 @@ import java.util.Optional;
 public interface InscriptionRepository extends JpaRepository<Inscription, Long> {
 
     List<Inscription> findByEvenementIdOrderByDateInscriptionAsc(Long evenementId);
-    boolean existsByEvenementIdAndParticipantIdAndStatut(Long evenementId, Long participantId, StatutInscription statut);
+    boolean existsByEvenementIdAndParticipantIdAndStatut(Long evenementId, String participantId, StatutInscription statut);
 
-    boolean existsByEvenementIdAndParticipantIdAndStatutIn(Long evenementId, Long participantId, Collection<StatutInscription> statuts);
+    boolean existsByEvenementIdAndParticipantIdAndStatutIn(Long evenementId, String participantId, Collection<StatutInscription> statuts);
 
     Optional<Inscription> findFirstByEvenementIdAndStatutOrderByDateInscriptionAsc(Long evenementId, StatutInscription statut);
 }

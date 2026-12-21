@@ -1,5 +1,7 @@
 package com.awd.notifications.service;
 
+import com.awd.notifications.common.exception.NotificationNonRenvoyableException;
+import com.awd.notifications.common.exception.NotificationNotFoundException;
 import com.awd.notifications.dto.EventEnvelope;
 import com.awd.notifications.entity.Canal;
 import com.awd.notifications.entity.Notification;
@@ -22,6 +24,7 @@ import java.util.Objects;
 public class NotificationService {
 
     private final NotificationRepository repository;
+    private final EmailService emailService;
 
     /** Crée et enregistre les notifications d'un événement. Retourne celles qui sont nouvelles. */
     public List<Notification> traiter(String cle, EventEnvelope e) {
@@ -40,7 +43,9 @@ public class NotificationService {
                 continue;
             }
             try {
-                enregistrees.add(repository.save(n));
+                Notification sauvee = repository.save(n);
+                livrer(sauvee);
+                enregistrees.add(sauvee);
                 log.info("Notification enregistrée : {} -> {} ({})",
                         cle, n.getDestinataireId() != null ? n.getDestinataireId() : n.getRole(), n.getCanal());
             } catch (DuplicateKeyException ex) {
@@ -120,9 +125,14 @@ public class NotificationService {
 
             case "evenement.annule" -> {
                 Object ids = d.get("participantIds");
+                Map<?, ?> emails = Map.of();
+                if (d.get("participantEmails") instanceof Map<?, ?> adresses) {
+                    emails = adresses;
+                }
                 if (ids instanceof List<?> liste) {
                     for (Object id : liste) {
-                        l.add(email(e, String.valueOf(id), null,
+                        Object adresse = emails.get(String.valueOf(id));
+                        l.add(email(e, String.valueOf(id), adresse == null ? null : adresse.toString(),
                                 "Événement annulé",
                                 "L'événement « " + s(d, "titre") + " » du " + s(d, "date") + " est annulé."));
                     }
@@ -136,6 +146,47 @@ public class NotificationService {
             default -> log.warn("Clé de routage inconnue : {}", cle);
         }
         return l;
+    }
+
+    /** Renvoie une notification en ECHEC (ADMIN). Les autres statuts sont refusés (409). */
+    public Notification renvoyer(String id) {
+        Notification n = repository.findById(id).orElseThrow(() -> new NotificationNotFoundException(id));
+        if (n.getStatut() != StatutNotification.ECHEC) {
+            throw new NotificationNonRenvoyableException(id, String.valueOf(n.getStatut()));
+        }
+        livrer(n);
+        return n;
+    }
+
+    /** Envoie la notification selon son canal et met à jour son statut. */
+    private void livrer(Notification n) {
+        if (n.getCanal() == Canal.INTERNE) {
+            marquerEnvoyee(n);
+            return;
+        }
+        if (n.getDestinataireEmail() == null || n.getDestinataireEmail().isBlank()) {
+            log.warn("Pas d'adresse e-mail pour {} : notification en ECHEC", n.getDestinataireId());
+            marquerEchec(n);
+            return;
+        }
+        try {
+            emailService.envoyer(n.getDestinataireEmail(), n.getTitre(), n.getMessage());
+            marquerEnvoyee(n);
+        } catch (Exception ex) {
+            log.error("Échec d'envoi de l'e-mail à {} : {}", n.getDestinataireEmail(), ex.getMessage());
+            marquerEchec(n);
+        }
+    }
+
+    private void marquerEnvoyee(Notification n) {
+        n.setStatut(StatutNotification.ENVOYEE);
+        n.setDateEnvoi(LocalDateTime.now());
+        repository.save(n);
+    }
+
+    private void marquerEchec(Notification n) {
+        n.setStatut(StatutNotification.ECHEC);
+        repository.save(n);
     }
 
     // ----- outils -----

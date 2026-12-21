@@ -37,4 +37,5 @@ build/
 # Fichiers compiles
 target/
 
-target/
+# Secrets locaux (jamais dans Git)
+.env

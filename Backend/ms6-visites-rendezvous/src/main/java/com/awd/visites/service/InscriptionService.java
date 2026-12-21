@@ -2,6 +2,7 @@ package com.awd.visites.service;
 
 import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
+import com.awd.visites.common.security.EmailConnecte;
 import com.awd.visites.dto.InscriptionRequest;
 import com.awd.visites.dto.InscriptionResponse;
 import com.awd.visites.entity.Evenement;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 @Service
@@ -40,6 +42,7 @@ public class InscriptionService {
             throw new ConflictException("Ce participant est déjà inscrit ou en liste d'attente");
         }
         Inscription inscription = mapper.toEntity(evenementId, request);
+        inscription.setParticipantEmail(EmailConnecte.pour(request.participantId()));
         if (evenement.getPlacesRestantes() > 0) {
             inscription.setStatut(StatutInscription.INSCRIT);
             evenement.setPlacesRestantes(evenement.getPlacesRestantes() - 1);
@@ -79,10 +82,14 @@ public class InscriptionService {
                         inscriptionRepository.save(premier);
 
                         // Événement asynchrone : ListeAttentePromue
-                        eventPublisher.publier("liste-attente.promue", "ListeAttentePromue", Map.of(
-                                "evenementId", evenement.getId(),
-                                "titre", evenement.getTitre(),
-                                "participantId", premier.getParticipantId()));
+                        Map<String, Object> donnees = new HashMap<>();
+                        donnees.put("evenementId", evenement.getId());
+                        donnees.put("titre", evenement.getTitre());
+                        donnees.put("participantId", premier.getParticipantId());
+                        if (premier.getParticipantEmail() != null) {
+                            donnees.put("participantEmail", premier.getParticipantEmail());
+                        }
+                        eventPublisher.publier("liste-attente.promue", "ListeAttentePromue", donnees);
                     }, () -> {
                         evenement.setPlacesRestantes(evenement.getPlacesRestantes() + 1);
                         evenementRepository.save(evenement);

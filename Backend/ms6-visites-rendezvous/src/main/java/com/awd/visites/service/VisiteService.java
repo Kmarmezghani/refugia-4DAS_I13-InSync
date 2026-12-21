@@ -1,9 +1,11 @@
 package com.awd.visites.service;
 
-import com.awd.visites.client.AnimalClient;
+import com.awd.visites.client.AnimalGateway;
 import com.awd.visites.client.AnimalDto;
 import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
+import com.awd.visites.common.security.EmailConnecte;
+import com.awd.visites.event.DonneesVisite;
 import com.awd.visites.dto.VisiteRequest;
 import com.awd.visites.dto.VisiteResponse;
 import com.awd.visites.entity.Creneau;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +31,7 @@ public class VisiteService {
     private final VisiteRepository visiteRepository;
     private final CreneauRepository creneauRepository;
     private final VisiteMapper mapper;
-    private final AnimalClient animalClient;
+    private final AnimalGateway animalGateway;
     private final EventPublisher eventPublisher;
 
     @Transactional
@@ -40,7 +43,7 @@ public class VisiteService {
         }
 
         // Appel synchrone à MS1 : l'animal doit exister et être DISPONIBLE
-        AnimalDto animal = animalClient.getAnimal(request.animalId());
+        AnimalDto animal = animalGateway.getAnimal(request.animalId());
         if (!"DISPONIBLE".equals(animal.statut())) {
             throw new ConflictException("L'animal n'est pas disponible pour une visite (statut : " + animal.statut() + ")");
         }
@@ -51,19 +54,16 @@ public class VisiteService {
         Visite visite = mapper.toEntity(request);
         visite.setNomAnimal(animal.nom());
         visite.setEspece(animal.espece());
+        visite.setVisiteurEmail(EmailConnecte.pour(request.visiteurId()));
         Visite enregistree = visiteRepository.save(visite);
 
         // Événement asynchrone : VisiteCréée
-        eventPublisher.publier("visite.creee", "VisiteCréée", Map.of(
-                "visiteId", enregistree.getId(),
-                "visiteurId", enregistree.getVisiteurId(),
-                "animalId", enregistree.getAnimalId(),
-                "date", creneau.getDate().toString()));
+        eventPublisher.publier("visite.creee", "VisiteCréée", DonneesVisite.creee(enregistree, creneau.getDate().toString()));
         return mapper.toResponse(enregistree);
     }
 
     @Transactional(readOnly = true)
-    public List<VisiteResponse> lister(Long visiteurId, Long animalId) {
+    public List<VisiteResponse> lister(String visiteurId, Long animalId) {
         List<Visite> visites;
         if (visiteurId != null && animalId != null) {
             visites = visiteRepository.findByVisiteurIdAndAnimalId(visiteurId, animalId);
@@ -78,12 +78,20 @@ public class VisiteService {
     }
 
     @Transactional
-    public void annuler(Long id, String motif) {
+    public void annuler(Long id, String motif, boolean personnel) {
         Visite visite = trouver(id);
         if (visite.getStatut() != StatutVisite.CONFIRMEE) {
             throw new ConflictException("Seule une visite confirmée peut être annulée");
         }
-        // TODO (S7) : règle des 24 h pour un visiteur (avec Keycloak).
+        // Règle des 24 h : un visiteur (CLIENT) ne peut plus annuler moins de 24 h avant la visite.
+        if (!personnel) {
+            Creneau creneauVisite = creneauRepository.findById(visite.getCreneauId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Créneau introuvable : " + visite.getCreneauId()));
+            LocalDateTime debut = LocalDateTime.of(creneauVisite.getDate(), creneauVisite.getHeureDebut());
+            if (LocalDateTime.now().isAfter(debut.minusHours(24))) {
+                throw new ConflictException("Une visite ne peut plus être annulée moins de 24 h avant son début");
+            }
+        }
         visite.setStatut(StatutVisite.ANNULEE);
         visite.setMotifAnnulation(motif);
         visiteRepository.save(visite);
@@ -94,11 +102,7 @@ public class VisiteService {
         });
 
         // Événement asynchrone : VisiteAnnulée
-        eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
-                "visiteId", visite.getId(),
-                "visiteurId", visite.getVisiteurId(),
-                "animalId", visite.getAnimalId(),
-                "motif", motif != null ? motif : ""));
+        eventPublisher.publier("visite.annulee", "VisiteAnnulée", DonneesVisite.annulee(visite, motif));
     }
 
     @Transactional
@@ -125,11 +129,7 @@ public class VisiteService {
                 creneau.libererPlace();
                 creneauRepository.save(creneau);
 
-                eventPublisher.publier("visite.annulee", "VisiteAnnulée", Map.of(
-                        "visiteId", visite.getId(),
-                        "visiteurId", visite.getVisiteurId(),
-                        "animalId", visite.getAnimalId(),
-                        "motif", motif));
+                eventPublisher.publier("visite.annulee", "VisiteAnnulée", DonneesVisite.annulee(visite, motif));
             });
         }
     }

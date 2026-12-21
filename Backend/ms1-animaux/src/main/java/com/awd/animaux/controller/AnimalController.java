@@ -1,5 +1,6 @@
 package com.awd.animaux.controller;
 
+import com.awd.animaux.common.security.SecurityConfig;
 import com.awd.animaux.dto.*;
 import com.awd.animaux.entity.Espece;
 import com.awd.animaux.entity.StatutAnimal;
@@ -10,19 +11,20 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 /**
- * Les 10 endpoints de MS1 (contrat d'API, section 7.1).
- * Les rôles (PERSONNEL, ADMIN) seront vérifiés à l'étape Keycloak.
+ * Fiches des animaux : liste, détail, création, modification, suppression.
+ * Les photos, les statuts et les statistiques ont leur propre contrôleur.
+ * Lecture (liste, détail) : publique. Écriture : rôle PERSONNEL ou ADMIN (token Keycloak).
  */
 @RestController
 @RequestMapping("/api/animaux")
-@Tag(name = "Animaux", description = "Fiches, statuts, photos et historique")
+@Tag(name = "Animaux", description = "Fiches des animaux du refuge")
 public class AnimalController {
 
     private final AnimalService service;
@@ -32,7 +34,7 @@ public class AnimalController {
     }
 
     @GetMapping
-    @Operation(summary = "Lister et filtrer les animaux (sans filtre de statut, les adoptés sont exclus)")
+    @Operation(summary = "Lister et filtrer les animaux (public ; sans filtre de statut, les adoptés sont exclus)")
     public PageResponse<AnimalResume> lister(@RequestParam(required = false) Espece espece,
                                              @RequestParam(required = false) StatutAnimal statut,
                                              @RequestParam(required = false) Taille taille,
@@ -43,13 +45,14 @@ public class AnimalController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Détail d'une fiche avec ses photos (appelé aussi par MS2 à MS6)")
+    @Operation(summary = "Détail d'une fiche avec ses photos (public ; appelé aussi par MS2 à MS6)")
     public AnimalResponse detail(@PathVariable Long id) {
         return service.detail(id);
     }
 
     @PostMapping
-    @Operation(summary = "Créer une fiche (statut DISPONIBLE, publie AnimalCréé)")
+    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @Operation(summary = "Créer une fiche (PERSONNEL ; statut DISPONIBLE, publie AnimalCréé)")
     public ResponseEntity<AnimalResponse> creer(@Valid @RequestBody AnimalRequest request) {
         AnimalResponse cree = service.creer(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(cree.id()).toUri();
@@ -57,47 +60,17 @@ public class AnimalController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modifier une fiche, hors statut")
+    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @Operation(summary = "Modifier une fiche, hors statut (PERSONNEL)")
     public AnimalResponse modifier(@PathVariable Long id, @Valid @RequestBody AnimalRequest request) {
         return service.modifier(id, request);
     }
 
-    @PatchMapping("/{id}/statut")
-    @Operation(summary = "Changer le statut (409 si transition interdite, publie StatutAnimalModifié)")
-    public AnimalResponse changerStatut(@PathVariable Long id, @Valid @RequestBody ChangementStatutRequest request) {
-        return service.changerStatut(id, request);
-    }
-
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Supprimer une fiche saisie par erreur (409 si elle a déjà changé de statut)")
+    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @Operation(summary = "Supprimer une fiche saisie par erreur (PERSONNEL ; 409 si elle a déjà changé de statut)")
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
-    }
-
-    @GetMapping("/{id}/historique")
-    @Operation(summary = "Parcours des statuts de l'animal")
-    public List<HistoriqueResponse> historique(@PathVariable Long id) {
-        return service.historique(id);
-    }
-
-    @PostMapping("/{id}/photos")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajouter une photo (5 au maximum, 409 au-delà)")
-    public PhotoResponse ajouterPhoto(@PathVariable Long id, @Valid @RequestBody PhotoRequest request) {
-        return service.ajouterPhoto(id, request);
-    }
-
-    @DeleteMapping("/{id}/photos/{photoId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Retirer une photo")
-    public void retirerPhoto(@PathVariable Long id, @PathVariable Long photoId) {
-        service.retirerPhoto(id, photoId);
-    }
-
-    @GetMapping("/statistiques")
-    @Operation(summary = "Nombre d'animaux par statut et par espèce, durée moyenne de séjour")
-    public StatistiquesResponse statistiques() {
-        return service.statistiques();
     }
 }
