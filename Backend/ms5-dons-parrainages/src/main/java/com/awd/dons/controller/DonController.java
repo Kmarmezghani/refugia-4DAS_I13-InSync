@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,12 +25,14 @@ public class DonController {
     private final DonService donService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Enregistrer un don")
     public ResponseEntity<DonResponse> creer(@Valid @RequestBody DonRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(donService.creer(req));
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Lister et filtrer les dons")
     public List<DonResponse> rechercher(@RequestParam(required = false) Long animalId,
                                         @RequestParam(required = false) Long donateurId) {
@@ -37,12 +40,14 @@ public class DonController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Détail d'un don")
     public DonResponse getById(@PathVariable String id) {
         return donService.getById(id);
     }
 
     @PostMapping("/{id}/paiements")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Payer un don en attente")
     public ResponseEntity<PaiementResponse> payer(@PathVariable String id,
                                                   @Valid @RequestBody PaiementDonRequest req) {
@@ -50,6 +55,7 @@ public class DonController {
     }
 
     @PatchMapping("/{id}/annuler")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Annuler un don")
     public DonResponse annuler(@PathVariable String id) {
         return donService.annuler(id);

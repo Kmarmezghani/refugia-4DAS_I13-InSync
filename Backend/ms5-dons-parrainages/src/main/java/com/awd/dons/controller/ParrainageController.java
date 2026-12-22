@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,12 +23,14 @@ public class ParrainageController {
     private final ParrainageService parrainageService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Créer un parrainage")
     public ResponseEntity<ParrainageResponse> creer(@Valid @RequestBody ParrainageRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(parrainageService.creer(req));
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Lister et filtrer les parrainages")
     public List<ParrainageResponse> rechercher(@RequestParam(required = false) Long animalId,
                                                @RequestParam(required = false) StatutParrainage statut) {
@@ -35,24 +38,28 @@ public class ParrainageController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Détail d'un parrainage")
     public ParrainageResponse getById(@PathVariable String id) {
         return parrainageService.getById(id);
     }
 
     @PatchMapping("/{id}/statut")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Suspendre, reprendre ou terminer un parrainage")
     public ParrainageResponse changerStatut(@PathVariable String id, @Valid @RequestBody ChangementStatutRequest req) {
         return parrainageService.changerStatut(id, req);
     }
 
     @PostMapping("/{id}/paiements")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Enregistrer le paiement du mois (génère un reçu)")
     public ResponseEntity<PaiementResponse> payer(@PathVariable String id, @Valid @RequestBody PaiementParrainageRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(parrainageService.payerMois(id, req));
     }
 
     @GetMapping("/{id}/paiements")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Lister les paiements d'un parrainage")
     public List<PaiementResponse> paiements(@PathVariable String id) {
         return parrainageService.paiements(id);
