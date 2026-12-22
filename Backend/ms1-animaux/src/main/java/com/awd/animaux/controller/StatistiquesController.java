@@ -22,7 +22,7 @@ public class StatistiquesController {
     }
 
     @GetMapping("/statistiques")
-    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @PreAuthorize(SecurityConfig.ADMIN)
     @Operation(summary = "Nombre d'animaux par statut et par espèce, durée moyenne de séjour (PERSONNEL)")
     public StatistiquesResponse statistiques() {
         return service.statistiques();

@@ -68,7 +68,7 @@ public class AnimalController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize(SecurityConfig.PERSONNEL)
+    @PreAuthorize(SecurityConfig.ADMIN)
     @Operation(summary = "Supprimer une fiche saisie par erreur (PERSONNEL ; 409 si elle a déjà changé de statut)")
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
