@@ -25,14 +25,14 @@ public class DonController {
     private final DonService donService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Enregistrer un don")
     public ResponseEntity<DonResponse> creer(@Valid @RequestBody DonRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(donService.creer(req));
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Lister et filtrer les dons")
     public List<DonResponse> rechercher(@RequestParam(required = false) Long animalId,
                                         @RequestParam(required = false) Long donateurId) {
@@ -40,14 +40,14 @@ public class DonController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Détail d'un don")
     public DonResponse getById(@PathVariable String id) {
         return donService.getById(id);
     }
 
     @PostMapping("/{id}/paiements")
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Payer un don en attente")
     public ResponseEntity<PaiementResponse> payer(@PathVariable String id,
                                                   @Valid @RequestBody PaiementDonRequest req) {
@@ -55,7 +55,7 @@ public class DonController {
     }
 
     @PatchMapping("/{id}/annuler")
-    @PreAuthorize("hasRole('admin')")
+    @PreAuthorize("hasRole('PERSONNEL')")
     @Operation(summary = "Annuler un don")
     public DonResponse annuler(@PathVariable String id) {
         return donService.annuler(id);

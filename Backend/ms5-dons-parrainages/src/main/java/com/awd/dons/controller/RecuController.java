@@ -20,7 +20,7 @@ public class RecuController {
     private final PaiementService paiementService;
 
     @GetMapping("/{paiementId}/recu")
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Récupérer le reçu d'un paiement")
     public RecuResponse getRecu(@PathVariable String paiementId) {
         return paiementService.getRecuDuPaiement(paiementId);

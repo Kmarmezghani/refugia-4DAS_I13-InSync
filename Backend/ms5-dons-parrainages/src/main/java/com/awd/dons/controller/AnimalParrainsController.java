@@ -18,7 +18,7 @@ public class AnimalParrainsController {
     private final ParrainageService parrainageService;
 
     @GetMapping("/api/animaux/{animalId}/parrains")
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Lister les parrains actifs d'un animal")
     public List<ParrainageResponse> parrains(@PathVariable Long animalId) {
         return parrainageService.parrainsDeLAnimal(animalId);

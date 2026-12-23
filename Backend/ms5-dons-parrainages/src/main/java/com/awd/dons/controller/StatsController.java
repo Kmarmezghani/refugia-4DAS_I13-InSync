@@ -20,7 +20,7 @@ public class StatsController {
     private final StatsService statsService;
 
     @GetMapping("/dons")
-    @PreAuthorize("hasAnyRole('admin','user')")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
     @Operation(summary = "Total collecté sur une période et animaux les plus soutenus")
     public StatsDonsResponse dons(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
