@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
@@ -29,6 +30,7 @@ import static com.awd.adoptions.entity.StatutDemande.*;
 @RequiredArgsConstructor
 @Transactional
 public class DemandeService {
+    private final EventPublisher eventPublisher;
 
     private static final Map<StatutDemande, Set<StatutDemande>> TRANSITIONS = Map.of(
             EN_ATTENTE, EnumSet.of(EN_ETUDE, ANNULEE),
@@ -41,20 +43,29 @@ public class DemandeService {
     private final AdoptionMapper mapper;
     private final AnimalClient animalClient;
 
-    public DemandeResponse creer(DemandeRequest request) {
+    private Map<String, Object> donnees(DemandeAdoption d) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("demandeId", d.getId());
+        data.put("clientId", d.getClientId());
+        data.put("clientEmail", d.getClientEmail());
+        data.put("animalId", d.getAnimalId());
+        return data;
+    }
+
+    public DemandeResponse creer(String clientId, String clientEmail, DemandeRequest request) {
         AnimalDto animal = animalClient.getAnimal(request.animalId());
         if (!"DISPONIBLE".equals(animal.statut())) {
             throw new ConflictException("L'animal n'est pas disponible (statut : " + animal.statut() + ")");
         }
-        if (repository.existsByAnimalIdAndClientIdAndStatutIn(
-                request.animalId(), request.clientId(), STATUTS_ACTIFS)) {
+        if (repository.existsByAnimalIdAndClientIdAndStatutIn(request.animalId(), clientId, STATUTS_ACTIFS)) {
             throw new ConflictException("Une demande active existe déjà pour cet animal");
         }
         DemandeAdoption demande = new DemandeAdoption();
         demande.setAnimalId(request.animalId());
-        demande.setClientId(request.clientId());
+        demande.setClientId(clientId);
+        demande.setClientEmail(clientEmail);
         demande = repository.save(demande);
-        // TODO S7 : publier DemandeAdoptionCréée
+        eventPublisher.publier("demande.creee", "DemandeAdoptionCréée", donnees(demande));
         return mapper.toResponse(demande);
     }
 
@@ -89,11 +100,13 @@ public class DemandeService {
         }
         if (cible == FINALISEE) {
             animalClient.changerStatut(demande.getAnimalId(),
-                    new StatutAnimalRequest("ADOPTE", "Adoption finalisée (demande " + id + ")"));
+                    new StatutAnimalRequest("ADOPTE", "Adoption finalisée (demande " + id + ")", "ms2-adoptions"));
         }
         // TODO S7 : publier l'événement correspondant
         demande.setStatut(cible);
-        return mapper.toResponse(repository.save(demande));
+        DemandeAdoption sauvee = repository.save(demande);
+        publierStatut(sauvee, cible);
+        return mapper.toResponse(sauvee);
     }
 
     public DemandeResponse annuler(Long id) {
@@ -113,5 +126,18 @@ public class DemandeService {
     private DemandeAdoption chercher(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Demande introuvable : " + id));
+    }
+
+    private void publierStatut(DemandeAdoption d, StatutDemande cible) {
+        Map<String, Object> data = donnees(d);
+        switch (cible) {
+            case ACCEPTEE -> eventPublisher.publier("demande.acceptee", "DemandeAdoptionAcceptée", data);
+            case REFUSEE -> {
+                data.put("motifRefus", d.getMotifRefus());
+                eventPublisher.publier("demande.refusee", "DemandeAdoptionRefusée", data);
+            }
+            case FINALISEE -> eventPublisher.publier("adoption.finalisee", "AdoptionFinalisée", data);
+            default -> { }
+        }
     }
 }
