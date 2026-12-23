@@ -25,7 +25,7 @@ public class Placement {
     private Long animalId;
 
     // The family hosting the animal
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "famille_id", nullable = false)
     private FamilleAccueil famille;
 
