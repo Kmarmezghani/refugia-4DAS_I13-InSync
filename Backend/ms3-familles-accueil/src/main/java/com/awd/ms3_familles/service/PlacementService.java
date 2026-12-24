@@ -11,14 +11,18 @@ import com.awd.ms3_familles.enums.IssuePlacement;
 import com.awd.ms3_familles.enums.StatutFamille;
 import com.awd.ms3_familles.enums.StatutPlacement;
 import com.awd.ms3_familles.mapper.PlacementMapper;
+import com.awd.ms3_familles.messaging.EventPublisher;
 import com.awd.ms3_familles.repository.FamilleRepository;
 import com.awd.ms3_familles.repository.PlacementRepository;
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 @Service
 public class PlacementService {
@@ -27,15 +31,18 @@ public class PlacementService {
     private final FamilleRepository familleRepository;
     private final AnimalClient animalClient;
     private final PlacementMapper mapper;
+    private final EventPublisher publisher;
 
     public PlacementService(PlacementRepository placementRepository,
                             FamilleRepository familleRepository,
                             AnimalClient animalClient,
-                            PlacementMapper mapper) {
+                            PlacementMapper mapper,
+                            EventPublisher publisher) {
         this.placementRepository = placementRepository;
         this.familleRepository = familleRepository;
         this.animalClient = animalClient;
         this.mapper = mapper;
+        this.publisher = publisher;
     }
 
     public Placement creerPlacement(PlacementRequest request) {
@@ -63,14 +70,8 @@ public class PlacementService {
             throw new ConflictException("Cet animal est déjà dans une famille d'accueil");
         }
 
-        Map<String, Object> animal;
-        try {
-            animal = animalClient.getAnimalById(request.animalId());
-        } catch (FeignException.NotFound e) {
-            throw new ResourceNotFoundException("L'animal avec l'id " + request.animalId() + " n'existe pas dans MS1");
-        } catch (FeignException e) {
-            throw new ServiceIndisponibleException("Erreur de communication avec MS1 (Service indisponible)");
-        }
+        Map<String, Object> animal = appelerMs1(
+                () -> animalClient.getAnimalById(request.animalId()), request.animalId());
 
         if (animal == null || !"DISPONIBLE".equals(animal.get("statut"))) {
             throw new ConflictException("L'animal n'est pas disponible pour un placement");
@@ -85,7 +86,9 @@ public class PlacementService {
         changerStatutAnimal(request.animalId(), "EN_ACCUEIL", "Placement en famille d'accueil");
 
         Placement placement = mapper.toEntity(request, famille);
-        return placementRepository.save(placement);
+        Placement saved = placementRepository.save(placement);
+        publisher.placementCree(saved);
+        return saved;
     }
 
     public List<Placement> getPlacements(StatutPlacement statut, Long familleId, Long animalId) {
@@ -120,7 +123,9 @@ public class PlacementService {
         placement.setStatut(StatutPlacement.TERMINE);
         placement.setDateFinReelle(LocalDate.now());
         placement.setIssue(issue);
-        return placementRepository.save(placement);
+        Placement saved = placementRepository.save(placement);
+        publisher.placementTermine(saved);
+        return saved;
     }
 
     public Placement annulerPlacement(Long id) {
@@ -135,22 +140,42 @@ public class PlacementService {
         placement.setStatut(StatutPlacement.ANNULE);
         placement.setDateFinReelle(LocalDate.now());
         placement.setIssue(IssuePlacement.ANNULATION);
-        return placementRepository.save(placement);
+        Placement saved = placementRepository.save(placement);
+        publisher.placementTermine(saved);
+        return saved;
     }
 
     private void changerStatutAnimal(Long animalId, String statut, String motif) {
-        try {
+        appelerMs1(() -> {
             animalClient.changerStatut(animalId, Map.of(
                     "nouveauStatut", statut,
                     "motif", motif,
                     "origine", "MS3-Familles"
             ));
-        } catch (FeignException.NotFound e) {
-            throw new ResourceNotFoundException("Animal introuvable dans MS1 : " + animalId);
-        } catch (FeignException.Conflict e) {
-            throw new ConflictException("Transition de statut refusée par MS1 pour l'animal : " + animalId);
-        } catch (FeignException e) {
-            throw new ServiceIndisponibleException("MS1 n'a pas pu changer le statut de l'animal");
+            return null;
+        }, animalId);
+    }
+
+    private <T> T appelerMs1(Supplier<T> appel, Long animalId) {
+        try {
+            return appel.get();
+        } catch (NoFallbackAvailableException e) {
+            Throwable cause = e.getCause();
+            while (cause instanceof java.util.concurrent.CompletionException
+                    || cause instanceof java.util.concurrent.ExecutionException) {
+                cause = cause.getCause();
+            }
+
+            if (cause instanceof FeignException.NotFound) {
+                throw new ResourceNotFoundException("Animal introuvable dans MS1 : " + animalId);
+            }
+            if (cause instanceof FeignException.Conflict) {
+                throw new ConflictException("MS1 refuse le changement de statut : " + animalId);
+            }
+            if (cause instanceof CallNotPermittedException) {
+                throw new ServiceIndisponibleException("MS1 indisponible (circuit ouvert)");
+            }
+            throw new ServiceIndisponibleException("MS1 indisponible");
         }
     }
 }
