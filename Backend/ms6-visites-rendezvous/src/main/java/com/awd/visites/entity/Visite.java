@@ -15,7 +15,7 @@ public class Visite {
     private Long id;
 
     @Column(nullable = false)
-    private Long visiteurId;      // utilisateur (géré par un autre service)
+    private String visiteurId;      // utilisateur (géré par un autre service)
 
     @Column(nullable = false)
     private Long animalId;        // animal (MS1), simple champ, pas de clé étrangère
@@ -31,6 +31,8 @@ public class Visite {
     private StatutVisite statut;
 
     private String motifAnnulation;
+
+    private String visiteurEmail;   // e-mail du visiteur (token), garde pour que MS7 puisse lui ecrire
 
     @Column(nullable = false)
     private LocalDateTime dateCreation;

@@ -1,5 +1,6 @@
 package com.awd.visites.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.awd.visites.dto.EvenementRequest;
 import com.awd.visites.dto.EvenementResponse;
 import com.awd.visites.service.EvenementService;
@@ -19,6 +20,7 @@ public class EvenementController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PERSONNEL')")
     public EvenementResponse creer(@Valid @RequestBody EvenementRequest request) {
         return evenementService.creer(request);
     }
@@ -29,6 +31,7 @@ public class EvenementController {
     }
 
     @PatchMapping("/{id}/annuler")
+    @PreAuthorize("hasRole('PERSONNEL')")
     public EvenementResponse annuler(@PathVariable Long id) {
         return evenementService.annuler(id);
     }
