@@ -2,6 +2,7 @@ package com.awd.ms3_familles.controller;
 
 import com.awd.ms3_familles.dto.FamilleRequest;
 import com.awd.ms3_familles.entity.FamilleAccueil;
+import com.awd.ms3_familles.entity.Placement;
 import com.awd.ms3_familles.enums.StatutFamille;
 import com.awd.ms3_familles.service.FamilleService;
 import jakarta.validation.Valid;
@@ -43,5 +44,15 @@ public class FamilleController {
     public ResponseEntity<FamilleAccueil> changerStatut(@PathVariable Long id,
                                                         @RequestParam StatutFamille statut) {
         return ResponseEntity.ok(service.changerStatut(id, statut));
+    }
+    @PutMapping("/{id}")
+    public ResponseEntity<FamilleAccueil> modifierFamille(@PathVariable Long id,
+                                                          @Valid @RequestBody FamilleRequest request) {
+        return ResponseEntity.ok(service.modifierFamille(id, request));
+    }
+
+    @GetMapping("/{id}/placements")
+    public ResponseEntity<List<Placement>> getPlacements(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getPlacementsDeFamille(id));
     }
 }

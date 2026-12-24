@@ -15,4 +15,8 @@ public interface FamilleRepository extends JpaRepository<FamilleAccueil, Long> {
 
     @Query("SELECT f FROM FamilleAccueil f JOIN f.especesAcceptees e WHERE e = :espece")
     List<FamilleAccueil> findByEspece(@Param("espece") String espece);
+
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
 }
