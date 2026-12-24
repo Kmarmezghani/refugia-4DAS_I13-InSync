@@ -7,9 +7,12 @@ import com.awd.dons.entity.Parrainage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,30 +30,37 @@ public class EventPublisher {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("donId", don.getId());
         data.put("donateurId", don.getDonateurId());
+        if (don.getDonateurEmail() != null) {
+            data.put("donateurEmail", don.getDonateurEmail());
+        }
         data.put("animalId", don.getAnimalId());
         data.put("montant", don.getMontant());
-        data.put("paiementId", paiement.getId());
-        data.put("modePaiement", paiement.getModePaiement());
-        publier(RabbitMQConfig.CLE_DON_VALIDE, "DonValide", data);
+        data.put("numeroRecu", paiement.getRecu() != null ? paiement.getRecu().getNumero() : null);
+        publier(RabbitMQConfig.CLE_DON_VALIDE, "DonValidé", data);
     }
 
     public void parrainageCree(Parrainage p) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("parrainageId", p.getId());
         data.put("donateurId", p.getDonateurId());
+        if (p.getDonateurEmail() != null) {
+            data.put("donateurEmail", p.getDonateurEmail());
+        }
         data.put("animalId", p.getAnimalId());
         data.put("montantMensuel", p.getMontantMensuel());
-        data.put("dateDebut", String.valueOf(p.getDateDebut()));
-        publier(RabbitMQConfig.CLE_PARRAINAGE_CREE, "ParrainageCree", data);
+        publier(RabbitMQConfig.CLE_PARRAINAGE_CREE, "ParrainageCréé", data);
     }
 
-    public void parrainageTermine(Parrainage p) {
+    public void parrainageTermine(Parrainage p, String motif) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("parrainageId", p.getId());
         data.put("donateurId", p.getDonateurId());
+        if (p.getDonateurEmail() != null) {
+            data.put("donateurEmail", p.getDonateurEmail());
+        }
         data.put("animalId", p.getAnimalId());
-        data.put("dateFin", String.valueOf(p.getDateFin()));
-        publier(RabbitMQConfig.CLE_PARRAINAGE_TERMINE, "ParrainageTermine", data);
+        data.put("motif", motif != null ? motif : "");
+        publier(RabbitMQConfig.CLE_PARRAINAGE_TERMINE, "ParrainageTerminé", data);
     }
 
     private void publier(String cle, String type, Map<String, Object> data) {
@@ -61,7 +71,11 @@ public class EventPublisher {
                     Instant.now().toString(),
                     data);
             String json = objectMapper.writeValueAsString(enveloppe);
-            rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE, cle, json);
+            MessageProperties proprietes = new MessageProperties();
+            proprietes.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+            proprietes.setContentEncoding(StandardCharsets.UTF_8.name());
+            Message message = new Message(json.getBytes(StandardCharsets.UTF_8), proprietes);
+            rabbitTemplate.send(RabbitMQConfig.EXCHANGE, cle, message);
             log.info("Événement publié [{}] : {}", cle, json);
         } catch (Exception ex) {
             log.error("Échec de publication [{}] : {}", cle, ex.getMessage());

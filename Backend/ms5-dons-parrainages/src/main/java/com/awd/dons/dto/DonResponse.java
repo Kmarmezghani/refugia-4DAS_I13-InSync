@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 
 public record DonResponse(
         String id,
-        Long donateurId,
+        String donateurId,
         Long animalId,
         BigDecimal montant,
         StatutDon statut,

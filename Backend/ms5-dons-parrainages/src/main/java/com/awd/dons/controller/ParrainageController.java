@@ -30,7 +30,7 @@ public class ParrainageController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
+    @PreAuthorize("hasRole('PERSONNEL')")
     @Operation(summary = "Lister et filtrer les parrainages")
     public List<ParrainageResponse> rechercher(@RequestParam(required = false) Long animalId,
                                                @RequestParam(required = false) StatutParrainage statut) {

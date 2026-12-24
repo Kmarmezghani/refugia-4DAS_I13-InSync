@@ -8,6 +8,6 @@ public record RecuResponse(
         LocalDateTime dateEmission,
         BigDecimal montant,
         String paiementId,
-        Long donateurId
+        String  donateurId
 ) {
 }

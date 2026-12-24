@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 public record ParrainageResponse(
         String id,
-        Long donateurId,
+        String donateurId,
         Long animalId,
         BigDecimal montantMensuel,
         LocalDate dateDebut,

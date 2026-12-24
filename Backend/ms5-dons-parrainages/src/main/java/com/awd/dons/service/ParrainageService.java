@@ -3,6 +3,7 @@ package com.awd.dons.service;
 import com.awd.dons.client.AnimalClient;
 import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.ResourceNotFoundException;
+import com.awd.dons.common.security.EmailConnecte;
 import com.awd.dons.dto.*;
 import com.awd.dons.entity.*;
 import com.awd.dons.event.EventPublisher;
@@ -23,6 +24,8 @@ import java.util.List;
 public class ParrainageService {
 
     private static final List<StatutParrainage> EN_COURS = List.of(StatutParrainage.ACTIF, StatutParrainage.SUSPENDU);
+    private static final String MOTIF_ADOPTION = "L'animal a été adopté";
+    private static final String MOTIF_PAR_DEFAUT = "Parrainage terminé par le refuge";
 
     private final ParrainageRepository parrainageRepository;
     private final PaiementRepository paiementRepository;
@@ -32,7 +35,8 @@ public class ParrainageService {
     private final EventPublisher eventPublisher;
 
     public ParrainageResponse creer(ParrainageRequest req) {
-        utilisateurVerifier.verifierDonateur(req.donateurId());
+        String donateurId = req.donateurId();
+        utilisateurVerifier.verifierDonateur(donateurId);
 
         AnimalDTO animal = getAnimalOrThrow(req.animalId());
 
@@ -40,12 +44,13 @@ public class ParrainageService {
             throw new ConflictException("L'animal " + animal.id() + " est déjà adopté, il ne peut pas être parrainé");
         }
 
-        if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(req.donateurId(), req.animalId(), EN_COURS)) {
+        if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(donateurId, req.animalId(), EN_COURS)) {
             throw new ConflictException("Ce donateur parraine déjà l'animal " + req.animalId());
         }
 
         Parrainage p = new Parrainage();
-        p.setDonateurId(req.donateurId());
+        p.setDonateurId(donateurId);
+        p.setDonateurEmail(EmailConnecte.pour(donateurId));
         p.setAnimalId(req.animalId());
         p.setMontantMensuel(req.montantMensuel());
         p.setDateDebut(LocalDate.now());
@@ -86,7 +91,8 @@ public class ParrainageService {
         p = parrainageRepository.save(p);
 
         if (nouveau == StatutParrainage.TERMINE) {
-            eventPublisher.parrainageTermine(p);
+            String motif = (req.motif() == null || req.motif().isBlank()) ? MOTIF_PAR_DEFAUT : req.motif();
+            eventPublisher.parrainageTermine(p, motif);
         }
 
         return ParrainageMapper.toResponse(p);
@@ -136,7 +142,7 @@ public class ParrainageService {
             p.setDateFin(LocalDate.now());
         }
         List<Parrainage> sauvegardes = parrainageRepository.saveAll(enCours);
-        sauvegardes.forEach(eventPublisher::parrainageTermine);
+        sauvegardes.forEach(p -> eventPublisher.parrainageTermine(p, MOTIF_ADOPTION));
         return sauvegardes.size();
     }
 

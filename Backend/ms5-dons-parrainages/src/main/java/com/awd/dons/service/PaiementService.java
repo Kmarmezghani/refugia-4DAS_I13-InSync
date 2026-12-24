@@ -44,8 +44,7 @@ public class PaiementService {
             throw new ResourceNotFoundException("Aucun reçu pour le paiement " + paiementId);
         }
 
-        Long donateurId = null;
-        if (paiement.getDonId() != null) {
+        String donateurId = null;        if (paiement.getDonId() != null) {
             donateurId = donRepository.findById(paiement.getDonId())
                     .map(Don::getDonateurId)
                     .orElse(null);

@@ -22,7 +22,7 @@ public final class PaiementMapper {
                 recu != null ? recu.getNumero() : null);
     }
 
-    public static RecuResponse toRecuResponse(Paiement p, Long donateurId) {
+    public static RecuResponse toRecuResponse(Paiement p, String  donateurId) {
         Recu r = p.getRecu();
         return new RecuResponse(
                 r.getNumero(),

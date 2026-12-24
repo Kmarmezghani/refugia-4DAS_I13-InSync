@@ -3,6 +3,7 @@ package com.awd.dons.service;
 import com.awd.dons.client.AnimalClient;
 import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.ResourceNotFoundException;
+import com.awd.dons.common.security.EmailConnecte;
 import com.awd.dons.dto.DonRequest;
 import com.awd.dons.dto.DonResponse;
 import com.awd.dons.dto.PaiementDonRequest;
@@ -44,6 +45,7 @@ public class DonService {
 
         Don don = new Don();
         don.setDonateurId(req.donateurId());
+        don.setDonateurEmail(EmailConnecte.pour(req.donateurId()));
         don.setAnimalId(req.animalId());
         don.setMontant(req.montant());
         don.setMessage(req.message());
@@ -54,7 +56,7 @@ public class DonService {
         return toResponse(don);
     }
 
-    public List<DonResponse> rechercher(Long animalId, Long donateurId) {
+    public List<DonResponse> rechercher(Long animalId, String donateurId) {
         return donRepository.rechercher(animalId, donateurId).stream()
                 .map(this::toResponse)
                 .toList();

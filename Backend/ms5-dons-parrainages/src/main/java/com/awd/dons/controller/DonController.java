@@ -32,10 +32,10 @@ public class DonController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
+    @PreAuthorize("hasRole('PERSONNEL')")
     @Operation(summary = "Lister et filtrer les dons")
     public List<DonResponse> rechercher(@RequestParam(required = false) Long animalId,
-                                        @RequestParam(required = false) Long donateurId) {
+                                        @RequestParam(required = false) String donateurId) {
         return donService.rechercher(animalId, donateurId);
     }
 

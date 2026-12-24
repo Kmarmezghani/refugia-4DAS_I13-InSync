@@ -22,7 +22,9 @@ public class Don {
     private String id;
 
     @Indexed
-    private Long donateurId;
+    private String donateurId;
+
+    private String donateurEmail;
 
     private Long animalId;
 

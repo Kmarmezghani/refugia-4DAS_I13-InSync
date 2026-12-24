@@ -8,6 +8,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(name = "ms8-utilisateurs")
 public interface UtilisateurClient {
 
-    @GetMapping("/api/utilisateurs/{id}")
+    @GetMapping("/api/utilisateurs/keycloak/{id}")
     UtilisateurDTO findById(@PathVariable("id") String id);
 }
