@@ -3,18 +3,23 @@ package com.awd.dons.service;
 import com.awd.dons.common.exception.BadRequestException;
 import com.awd.dons.dto.StatsDonsResponse;
 import com.awd.dons.dto.StatsDonsResponse.AnimalSoutenu;
+import com.awd.dons.entity.Don;
 import com.awd.dons.entity.Paiement;
+import com.awd.dons.entity.Parrainage;
 import com.awd.dons.entity.StatutDon;
 import com.awd.dons.entity.StatutPaiement;
+import com.awd.dons.repository.DonRepository;
 import com.awd.dons.repository.PaiementRepository;
+import com.awd.dons.repository.ParrainageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,17 +28,34 @@ public class StatsService {
     private static final int TOP = 5;
 
     private final PaiementRepository paiementRepository;
+    private final DonRepository donRepository;
+    private final ParrainageRepository parrainageRepository;
 
-    @Transactional(readOnly = true)
     public StatsDonsResponse statistiques(LocalDate debut, LocalDate fin) {
         if (debut.isAfter(fin)) {
             throw new BadRequestException("La date de début doit être avant la date de fin");
         }
 
-        List<Paiement> paiements = paiementRepository
-                .findByStatutAndDatePaiementBetween(StatutPaiement.VALIDE, debut.atStartOfDay(), fin.atTime(LocalTime.MAX))
-                .stream()
-                .filter(p -> p.getDon() == null || p.getDon().getStatut() != StatutDon.ANNULE)
+        List<Paiement> paiementsValides = paiementRepository
+                .findByStatutAndDatePaiementBetween(StatutPaiement.VALIDE, debut.atStartOfDay(), fin.atTime(LocalTime.MAX));
+
+        Set<String> donIds = paiementsValides.stream()
+                .map(Paiement::getDonId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<String> parrainageIds = paiementsValides.stream()
+                .map(Paiement::getParrainageId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<String, Don> dons = donRepository.findAllById(donIds).stream()
+                .collect(Collectors.toMap(Don::getId, Function.identity()));
+        Map<String, Parrainage> parrainages = parrainageRepository.findAllById(parrainageIds).stream()
+                .collect(Collectors.toMap(Parrainage::getId, Function.identity()));
+
+        List<Paiement> paiements = paiementsValides.stream()
+                .filter(p -> p.getDonId() == null
+                        || (dons.get(p.getDonId()) != null && dons.get(p.getDonId()).getStatut() != StatutDon.ANNULE))
                 .toList();
 
         BigDecimal total = BigDecimal.ZERO;
@@ -43,13 +65,16 @@ public class StatsService {
 
         for (Paiement p : paiements) {
             total = total.add(p.getMontant());
-            Long animalId;
-            if (p.getDon() != null) {
+            Long animalId = null;
+            if (p.getDonId() != null) {
                 nbDons++;
-                animalId = p.getDon().getAnimalId();
-            } else {
+                animalId = dons.get(p.getDonId()).getAnimalId();
+            } else if (p.getParrainageId() != null) {
                 nbPaiementsParrainage++;
-                animalId = p.getParrainage().getAnimalId();
+                Parrainage parrainage = parrainages.get(p.getParrainageId());
+                if (parrainage != null) {
+                    animalId = parrainage.getAnimalId();
+                }
             }
             if (animalId != null) {
                 parAnimal.merge(animalId, p.getMontant(), BigDecimal::add);
