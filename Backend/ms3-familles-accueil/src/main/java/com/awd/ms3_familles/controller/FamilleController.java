@@ -8,12 +8,15 @@ import com.awd.ms3_familles.service.FamilleService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/familles")
+@PreAuthorize("hasAnyRole('ADMIN', 'PERSONNEL')")
 public class FamilleController {
 
     private final FamilleService service;
@@ -50,9 +53,14 @@ public class FamilleController {
                                                           @Valid @RequestBody FamilleRequest request) {
         return ResponseEntity.ok(service.modifierFamille(id, request));
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'PERSONNEL') or @acces.estMaFamille(#id, authentication)")
     @GetMapping("/{id}/placements")
     public ResponseEntity<List<Placement>> getPlacements(@PathVariable Long id) {
         return ResponseEntity.ok(service.getPlacementsDeFamille(id));
+    }
+    @GetMapping("/ma-famille")
+    @PreAuthorize("isAuthenticated()")
+    public FamilleAccueil maFamille(Authentication auth) {
+        return service.getMaFamille(auth.getName());
     }
 }

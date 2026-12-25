@@ -8,12 +8,15 @@ import com.awd.ms3_familles.service.PlacementService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/placements")
+@PreAuthorize("hasAnyRole('ADMIN', 'PERSONNEL')")
+
 public class PlacementController {
 
     private final PlacementService service;

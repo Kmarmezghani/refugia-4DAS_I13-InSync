@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -60,5 +61,9 @@ public class GlobalExceptionHandler {
         body.put("message", message);
         body.put("path", req.getRequestURI());
         return ResponseEntity.status(status).body(body);
+    }
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> interdit(Exception ex, HttpServletRequest req) {
+        return reponse(HttpStatus.FORBIDDEN, "Accès refusé", req);
     }
 }

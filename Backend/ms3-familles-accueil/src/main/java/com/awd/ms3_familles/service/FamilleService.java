@@ -97,4 +97,8 @@ public class FamilleService {
         getFamilleById(id); // 404 if the family doesn't exist
         return placementRepository.findByFamilleId(id);
     }
+    public FamilleAccueil getMaFamille(String keycloakId) {
+        return repository.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucune famille pour ce compte"));
+    }
 }
