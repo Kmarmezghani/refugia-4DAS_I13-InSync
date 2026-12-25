@@ -195,6 +195,29 @@ services:
       - MAIL_USERNAME=${MAIL_USERNAME:-}
       - MAIL_PASSWORD=${MAIL_PASSWORD:-}
 
+  # ---------- MS5 Dons et parrainages ----------
+  ms5-dons-parrainages:
+    build: ./ms5-dons-parrainages
+    image: ${DOCKERHUB_USER:-local}/ms5-dons-parrainages:1.0
+    container_name: ms5-dons-parrainages
+    ports:
+      - "8050:8050"
+    depends_on:
+      mongo:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/refugia_ms5
+      - RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - EUREKA_HOSTNAME=ms5-dons-parrainages
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+
 volumes:
   pgdata:
   keycloak_db:
