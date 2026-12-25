@@ -1,6 +1,7 @@
 package com.awd.ms3_familles;
 
 import com.awd.ms3_familles.Client.AnimalClient;
+import com.awd.ms3_familles.Client.UtilisateurClient;
 import com.awd.ms3_familles.common.exception.ConflictException;
 import com.awd.ms3_familles.dto.*;
 import com.awd.ms3_familles.entity.*;
@@ -28,13 +29,16 @@ class Ms3FamillesApplicationTests {
     @Autowired FamilleService familles;
     @Autowired PlacementService placements;
     @Autowired AdoptionEventListener listener;
-    @MockitoBean AnimalClient animalClient;   // fake MS1
-    @MockitoBean EventPublisher publisher;    // fake sending
+    @MockitoBean AnimalClient animalClient;           // fake MS1
+    @MockitoBean UtilisateurClient utilisateurClient; // fake MS8
+    @MockitoBean EventPublisher publisher;            // fake sending
 
     // creates a family with ONE place, and a fake available dog
     private PlacementRequest preparer(long animalId) {
-        FamilleAccueil f = familles.creerFamille(new FamilleRequest(
-                "Test", "20000000", "t@test.com", "Tunis", 1, new ArrayList<>(List.of("CHIEN"))));
+        when(utilisateurClient.getById(1L)).thenReturn(new UtilisateurDto(
+                1L, "kc-1", "Test", "Famille", "t@test.com", "20000000", null, "ACTIF"));
+        FamilleAccueil f = familles.creerFamille(
+                new FamilleRequest(1L, 1, new ArrayList<>(List.of("CHIEN"))));
         when(animalClient.getAnimalById(animalId))
                 .thenReturn(Map.of("statut", "DISPONIBLE", "espece", "CHIEN"));
         return new PlacementRequest(animalId, f.getId(),

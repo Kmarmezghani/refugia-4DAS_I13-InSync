@@ -19,4 +19,5 @@ public interface FamilleRepository extends JpaRepository<FamilleAccueil, Long> {
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndIdNot(String email, Long id);
+    boolean existsByUtilisateurId(Long utilisateurId);
 }

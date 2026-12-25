@@ -43,6 +43,10 @@ public class FamilleAccueil {
     @Column(nullable = false, updatable = false)
     private LocalDateTime dateCreation;
 
+    @Column(unique = true)
+    private Long utilisateurId;
+    private String keycloakId;
+
     @PrePersist
     protected void onCreate() {
         this.dateCreation = LocalDateTime.now();

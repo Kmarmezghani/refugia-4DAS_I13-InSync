@@ -32,17 +32,20 @@ public class PlacementService {
     private final AnimalClient animalClient;
     private final PlacementMapper mapper;
     private final EventPublisher publisher;
+    private final UtilisateurVerificateur verificateur;
 
     public PlacementService(PlacementRepository placementRepository,
                             FamilleRepository familleRepository,
                             AnimalClient animalClient,
                             PlacementMapper mapper,
-                            EventPublisher publisher) {
+                            EventPublisher publisher,
+                            UtilisateurVerificateur verificateur) {
         this.placementRepository = placementRepository;
         this.familleRepository = familleRepository;
         this.animalClient = animalClient;
         this.mapper = mapper;
         this.publisher = publisher;
+        this.verificateur = verificateur;
     }
 
     public Placement creerPlacement(PlacementRequest request) {
@@ -51,6 +54,10 @@ public class PlacementService {
 
         if (famille.getStatut() != StatutFamille.ACTIVE) {
             throw new ConflictException("La famille n'est pas active");
+        }
+
+        if (famille.getUtilisateurId() != null) { // old families have none
+            verificateur.chargerActif(famille.getUtilisateurId());
         }
 
         List<Placement> placementsActifs = placementRepository.findByFamilleId(famille.getId())
