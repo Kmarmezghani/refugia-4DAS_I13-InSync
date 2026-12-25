@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class AdoptionMapper {
 
-    public ProfilCandidat toEntity(ProfilRequest r) {
+    public ProfilCandidat toEntity(String clientId, ProfilRequest r) {
         ProfilCandidat p = new ProfilCandidat();
-        p.setClientId(r.clientId());
+        p.setClientId(clientId);
         p.setTypeLogement(r.typeLogement());
         p.setJardin(r.jardin());
         p.setNbPersonnes(r.nbPersonnes());

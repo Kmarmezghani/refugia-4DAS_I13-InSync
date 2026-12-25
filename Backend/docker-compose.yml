@@ -45,6 +45,7 @@ services:
       - eureka-server
       - keycloak
       - ms1-animaux
+      - ms2-adoptions
       - ms6-visites
       - ms8-utilisateurs
     environment:
@@ -131,6 +132,52 @@ services:
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - EUREKA_INSTANCE_HOSTNAME=ms1-animaux
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+
+  # ---------- MySQL (base de MS2 Demandes d'adoption) ----------
+  mysql:
+    image: mysql:8.4
+    container_name: mysql-ms2
+    restart: unless-stopped
+    ports:
+      - "3308:3306"          # 3307 sur le PC pour ne pas gener ton MySQL local (3306)
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_PASSWORD:-root}
+      - MYSQL_DATABASE=adoptions_db
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ---------- MS2 Demandes d'adoption ----------
+  ms2-adoptions:
+    build: ./ms2-demandes-adoption
+    image: ${DOCKERHUB_USER:-local}/ms2-adoptions:1.0
+    container_name: ms2-adoptions
+    ports:
+      - "8020:8020"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      ms1-animaux:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/adoptions_db?allowPublicKeyRetrieval=true&useSSL=false
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - EUREKA_INSTANCE_HOSTNAME=ms2-adoptions
+      - EUREKA_INSTANCE_PREFERIPADDRESS=false
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
   # ---------- MS8 Utilisateurs ----------
@@ -220,5 +267,6 @@ services:
 
 volumes:
   pgdata:
+  mysqldata:
   keycloak_db:
   mongodata:

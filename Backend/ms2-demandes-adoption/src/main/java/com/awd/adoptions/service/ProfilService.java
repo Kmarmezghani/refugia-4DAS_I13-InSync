@@ -22,11 +22,11 @@ public class ProfilService {
     private final ProfilCandidatRepository repository;
     private final AdoptionMapper mapper;
 
-    public ProfilResponse creer(ProfilRequest request) {
-        if (repository.existsByClientId(request.clientId())) {
+    public ProfilResponse creer(String clientId, ProfilRequest request) {
+        if (repository.existsByClientId(clientId)) {
             throw new ConflictException("Ce client a déjà un profil");
         }
-        return mapper.toResponse(repository.save(mapper.toEntity(request)));
+        return mapper.toResponse(repository.save(mapper.toEntity(clientId, request)));
     }
 
     @Transactional(readOnly = true)
