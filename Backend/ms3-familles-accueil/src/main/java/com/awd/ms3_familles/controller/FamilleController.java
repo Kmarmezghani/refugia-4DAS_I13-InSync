@@ -1,6 +1,7 @@
 package com.awd.ms3_familles.controller;
 
 import com.awd.ms3_familles.dto.FamilleRequest;
+import com.awd.ms3_familles.dto.PageResponse;
 import com.awd.ms3_familles.entity.FamilleAccueil;
 import com.awd.ms3_familles.entity.Placement;
 import com.awd.ms3_familles.enums.StatutFamille;
@@ -32,10 +33,14 @@ public class FamilleController {
     }
 
     @GetMapping
-    public ResponseEntity<List<FamilleAccueil>> getAllFamilles(
+    public ResponseEntity<PageResponse<FamilleAccueil>> getAllFamilles(
             @RequestParam(required = false) StatutFamille statut,
-            @RequestParam(required = false) String espece) {
-        return ResponseEntity.ok(service.getFamilles(statut, espece));
+            @RequestParam(required = false) String espece,
+            @RequestParam(defaultValue = "false") boolean disponibles,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(
+                PageResponse.de(service.getFamilles(statut, espece, disponibles), page, size));
     }
 
     @GetMapping("/{id}")
@@ -48,19 +53,22 @@ public class FamilleController {
                                                         @RequestParam StatutFamille statut) {
         return ResponseEntity.ok(service.changerStatut(id, statut));
     }
+
     @PutMapping("/{id}")
     public ResponseEntity<FamilleAccueil> modifierFamille(@PathVariable Long id,
                                                           @Valid @RequestBody FamilleRequest request) {
         return ResponseEntity.ok(service.modifierFamille(id, request));
     }
+
     @PreAuthorize("hasAnyRole('ADMIN', 'PERSONNEL') or @acces.estMaFamille(#id, authentication)")
     @GetMapping("/{id}/placements")
     public ResponseEntity<List<Placement>> getPlacements(@PathVariable Long id) {
         return ResponseEntity.ok(service.getPlacementsDeFamille(id));
     }
+
     @GetMapping("/ma-famille")
     @PreAuthorize("isAuthenticated()")
-    public FamilleAccueil maFamille(Authentication auth) {
-        return service.getMaFamille(auth.getName());
+    public ResponseEntity<FamilleAccueil> maFamille(Authentication auth) {
+        return ResponseEntity.ok(service.getMaFamille(auth.getName()));
     }
 }

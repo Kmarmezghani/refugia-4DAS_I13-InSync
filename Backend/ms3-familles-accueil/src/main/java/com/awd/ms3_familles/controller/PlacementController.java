@@ -1,5 +1,6 @@
 package com.awd.ms3_familles.controller;
 
+import com.awd.ms3_familles.dto.PageResponse;
 import com.awd.ms3_familles.dto.PlacementRequest;
 import com.awd.ms3_familles.entity.Placement;
 import com.awd.ms3_familles.enums.IssuePlacement;
@@ -31,11 +32,14 @@ public class PlacementController {
         return ResponseEntity.status(HttpStatus.CREATED).body(nouveauPlacement);
     }
     @GetMapping
-    public ResponseEntity<List<Placement>> getAllPlacements(
+    public ResponseEntity<PageResponse<Placement>> getAllPlacements(
             @RequestParam(required = false) StatutPlacement statut,
             @RequestParam(required = false) Long familleId,
-            @RequestParam(required = false) Long animalId) {
-        return ResponseEntity.ok(service.getPlacements(statut, familleId, animalId));
+            @RequestParam(required = false) Long animalId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(
+                PageResponse.de(service.getPlacements(statut, familleId, animalId), page, size));
     }
 
     @GetMapping("/{id}")

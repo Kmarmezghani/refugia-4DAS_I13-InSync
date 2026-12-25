@@ -54,4 +54,18 @@ public class FamilleAccueil {
             this.statut = StatutFamille.ACTIVE;
         }
     }
+    @Transient
+    private int placesUtilisees;
+
+    public int getPlacesUtilisees() {
+        return placesUtilisees;
+    }
+
+    public void setPlacesUtilisees(int placesUtilisees) {
+        this.placesUtilisees = placesUtilisees;
+    }
+
+    public int getPlacesLibres() {
+        return (capacite == null ? 0 : capacite) - placesUtilisees;
+    }
 }

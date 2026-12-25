@@ -99,16 +99,12 @@ public class PlacementService {
     }
 
     public List<Placement> getPlacements(StatutPlacement statut, Long familleId, Long animalId) {
-        if (statut != null) {
-            return placementRepository.findByStatut(statut);
-        }
-        if (familleId != null) {
-            return placementRepository.findByFamilleId(familleId);
-        }
-        if (animalId != null) {
-            return placementRepository.findByAnimalId(animalId);
-        }
-        return placementRepository.findAll();
+        return placementRepository.findAll().stream()
+                .filter(p -> statut == null || p.getStatut() == statut)
+                .filter(p -> familleId == null
+                        || (p.getFamille() != null && familleId.equals(p.getFamille().getId())))
+                .filter(p -> animalId == null || animalId.equals(p.getAnimalId()))
+                .toList();
     }
 
     public Placement getPlacementById(Long id) {
