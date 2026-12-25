@@ -1,0 +1,85 @@
+{
+  "realm": "ms4-test",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      {
+        "name": "PERSONNEL"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "veterinaire"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "ms4-test",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": true,
+      "defaultClientScopes": [
+        "roles",
+        "profile"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "veto",
+      "firstName": "Test",
+      "lastName": "veto",
+      "email": "veto@example.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "PERSONNEL"
+      ],
+      "groups": [
+        "/veterinaire"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MS4_TEST_LOGIN}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "accueil",
+      "firstName": "Test",
+      "lastName": "accueil",
+      "email": "accueil@example.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "PERSONNEL"
+      ],
+      "groups": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MS4_TEST_LOGIN}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

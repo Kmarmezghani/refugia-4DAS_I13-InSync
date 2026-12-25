@@ -1,0 +1,66 @@
+# Test local uniquement. Aucun volume ni service du projet partagé.
+name: refugia-ms4-test
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      PGPASSWORD: ${MS4_TEST_DB}
+      POSTGRES_PASSWORD: ${MS4_TEST_DB:?Définir MS4_TEST_DB}
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./database/init-ms4.sql:/docker-entrypoint-initdb.d/ms4.sql:ro
+    healthcheck:
+      test: ["CMD", "psql", "-h", "127.0.0.1", "-U", "postgres", "-d", "veterinaire_db", "-c", "select 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ms4
+      RABBITMQ_DEFAULT_PASS: ${MS4_TEST_RABBIT:?Définir MS4_TEST_RABBIT}
+    ports:
+      - "127.0.0.1:15674:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: start-dev --import-realm
+    environment:
+      KC_HOSTNAME: http://127.0.0.1:18180
+      MS4_TEST_LOGIN: ${MS4_TEST_LOGIN:?Définir MS4_TEST_LOGIN}
+    volumes:
+      - ./docker/ms4-test-realm.json:/opt/keycloak/data/import/ms4-test-realm.json:ro
+    ports:
+      - "127.0.0.1:18180:8080"
+
+  ms4:
+    image: local/ms4-suivi-veterinaire:1.0
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    ports:
+      - "127.0.0.1:18040:8040"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      MS4_DB_URL: jdbc:postgresql://postgres:5432/veterinaire_db
+      MS4_DB_USER: postgres
+      MS4_DB_PASSWORD: ${MS4_TEST_DB}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ms4
+      SPRING_RABBITMQ_PASSWORD: ${MS4_TEST_RABBIT}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: http://127.0.0.1:18180/realms/ms4-test
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/ms4-test/protocol/openid-connect/certs
+      MS4_RAPPELS_CRON: "*/5 * * * * *"
+      GATEWAY_URL: http://127.0.0.1:18040

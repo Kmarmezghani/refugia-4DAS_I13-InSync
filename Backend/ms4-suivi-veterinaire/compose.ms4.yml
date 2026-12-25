@@ -1,0 +1,39 @@
+# Complément de Backend/docker-compose.yml. Chemins relatifs au premier fichier Compose.
+services:
+  ms4-init:
+    image: postgres:16
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${MS4_DB_USER:-postgres}
+      PGPASSWORD: ${MS4_DB_PASSWORD:?Définir MS4_DB_PASSWORD pour PostgreSQL}
+    volumes:
+      - ./ms4-suivi-veterinaire/database/init-ms4.sql:/init-ms4.sql:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-d", "postgres", "-f", "/init-ms4.sql"]
+
+  ms4-suivi-veterinaire:
+    build: ./ms4-suivi-veterinaire
+    image: ${DOCKERHUB_USER:-local}/ms4-suivi-veterinaire:1.0
+    depends_on:
+      ms4-init:
+        condition: service_completed_successfully
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: ${MS4_PROFILES:-eureka}
+      MS4_DB_URL: jdbc:postgresql://postgres:5432/veterinaire_db
+      MS4_DB_USER: ${MS4_DB_USER:-postgres}
+      MS4_DB_PASSWORD: ${MS4_DB_PASSWORD:?Définir MS4_DB_PASSWORD pour PostgreSQL}
+      MS4_MS1_BASE_URL: ${MS4_MS1_BASE_URL:-}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: ms4-suivi-veterinaire
+      EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+      MS4_RAPPELS_CRON: "${MS4_RAPPELS_CRON:-0 0 8 * * *}"

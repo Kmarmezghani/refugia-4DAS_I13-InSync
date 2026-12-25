@@ -1,0 +1,488 @@
+{
+  "info": {
+    "name": "Refugia · MS4 Suivi vétérinaire",
+    "description": "Exécuter dans l’ordre avec un animal de test sans dossier. Définir jeton dans un environnement Postman local (JWT seul). Les requêtes créent des données et déclenchent des notifications internes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "animalId",
+      "value": "12"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "type": "string",
+        "value": "{{jeton}}"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const maintenant = new Date();",
+          "pm.variables.set('jour', maintenant.toISOString().slice(0, 10));",
+          "maintenant.setUTCDate(maintenant.getUTCDate() + 1);",
+          "pm.variables.set('demain', maintenant.toISOString().slice(0, 10));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Ouvrir un dossier",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/api/vet/records",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"animalId\": {{animalId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Identifiant créé', () => pm.expect(data.id).to.be.above(0));",
+              "    pm.collectionVariables.set('dossierId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter le dossier",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/records/{{dossierId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Ressource attendue', () => pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('dossierId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrouver le dossier par animal",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/records/by-animal/{{animalId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Ressource attendue', () => pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('dossierId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modifier les notes",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gateway}}/api/vet/records/{{dossierId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"notesGenerales\": \"Suivi de démonstration\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Ressource attendue', () => pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('dossierId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enregistrer une consultation",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/api/vet/consultations",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dossierId\": {{dossierId}},\n  \"dateConsultation\": \"{{jour}}\",\n  \"motif\": \"Contrôle de routine\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Identifiant créé', () => pm.expect(data.id).to.be.above(0));",
+              "    pm.collectionVariables.set('consultationId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter la consultation",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/consultations/{{consultationId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Ressource attendue', () => pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('consultationId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Historique des consultations",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/records/{{dossierId}}/consultations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Liste contenant la ressource', () => pm.expect(data.map(x => x.id)).to.include(Number(pm.collectionVariables.get('consultationId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enregistrer une vaccination",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/api/vet/vaccinations",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dossierId\": {{dossierId}},\n  \"vaccin\": \"Rage\",\n  \"dateVaccination\": \"{{jour}}\",\n  \"dateRappel\": \"{{demain}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Identifiant créé', () => pm.expect(data.id).to.be.above(0));",
+              "    pm.collectionVariables.set('vaccinationId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Historique des vaccinations",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/records/{{dossierId}}/vaccinations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Liste contenant la ressource', () => pm.expect(data.map(x => x.id)).to.include(Number(pm.collectionVariables.get('vaccinationId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Corriger la vaccination",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gateway}}/api/vet/vaccinations/{{vaccinationId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vaccin\": \"Rage (rappel)\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Ressource attendue', () => pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('vaccinationId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter les rappels",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/vaccinations/reminders?statut=A_RAPPELER"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Liste contenant la ressource', () => pm.expect(data.map(x => x.id)).to.include(Number(pm.collectionVariables.get('vaccinationId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Créer un traitement",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/api/vet/treatments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dossierId\": {{dossierId}},\n  \"medicament\": \"Traitement de démonstration\",\n  \"posologie\": \"Selon ordonnance\",\n  \"dateDebut\": \"{{jour}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Identifiant créé', () => pm.expect(data.id).to.be.above(0));",
+              "    pm.collectionVariables.set('traitementId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lister les traitements",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/api/vet/records/{{dossierId}}/treatments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Liste contenant la ressource', () => pm.expect(data.map(x => x.id)).to.include(Number(pm.collectionVariables.get('traitementId'))));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspendre le traitement",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gateway}}/api/vet/treatments/{{traitementId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"statut\": \"SUSPENDU\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    const data = pm.response.json();",
+              "    pm.test('Traitement suspendu', () => { pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('traitementId'))); pm.expect(data.statut).to.eql('SUSPENDU'); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
