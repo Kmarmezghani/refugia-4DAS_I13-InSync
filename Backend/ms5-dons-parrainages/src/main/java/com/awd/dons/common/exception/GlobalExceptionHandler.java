@@ -1,5 +1,7 @@
 package com.awd.dons.common.exception;
 
+import feign.FeignException;
+import feign.RetryableException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,10 +15,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
-/**
- * Attrape les exceptions de TOUS les contrôleurs et renvoie
- * toujours le même format JSON : timestamp, status, error, message, path.
- */
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -54,6 +53,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
     public ResponseEntity<ErrorResponse> badParam(Exception ex, HttpServletRequest req) {
         return build(HttpStatus.BAD_REQUEST, "Paramètre invalide ou manquant", req);
+    }
+
+    /** Microservice distant éteint (connexion impossible) → 503. */
+    @ExceptionHandler(RetryableException.class)
+    public ResponseEntity<ErrorResponse> remoteUnreachable(RetryableException ex, HttpServletRequest req) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Microservice distant injoignable", req);
+    }
+
+    /** Toute autre erreur Feign (ex. service absent d'Eureka, erreur 500 distante) → 503. */
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ErrorResponse> remoteError(FeignException ex, HttpServletRequest req) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Microservice distant indisponible", req);
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest req) {

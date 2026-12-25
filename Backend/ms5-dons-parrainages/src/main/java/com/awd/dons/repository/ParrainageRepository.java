@@ -2,28 +2,38 @@ package com.awd.dons.repository;
 
 import com.awd.dons.entity.Parrainage;
 import com.awd.dons.entity.StatutParrainage;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.Collection;
 import java.util.List;
 
-public interface ParrainageRepository extends JpaRepository<Parrainage, Long> {
+public interface ParrainageRepository extends MongoRepository<Parrainage, String> {
 
-    boolean existsByDonateurId(Long donateurId);
+    boolean existsByDonateurId(String donateurId);
 
-    boolean existsByDonateurIdAndAnimalIdAndStatutIn(Long donateurId, Long animalId,
+    boolean existsByDonateurIdAndAnimalIdAndStatutIn(String donateurId, Long animalId,
                                                      Collection<StatutParrainage> statuts);
 
     List<Parrainage> findByAnimalIdAndStatutIn(Long animalId, Collection<StatutParrainage> statuts);
 
-    @Query("""
-            select p from Parrainage p
-            where (:animalId is null or p.animalId = :animalId)
-              and (:statut is null or p.statut = :statut)
-            order by p.dateDebut desc
-            """)
-    List<Parrainage> rechercher(@Param("animalId") Long animalId,
-                                @Param("statut") StatutParrainage statut);
+    List<Parrainage> findByAnimalIdOrderByDateDebutDesc(Long animalId);
+
+    List<Parrainage> findByStatutOrderByDateDebutDesc(StatutParrainage statut);
+
+    List<Parrainage> findByAnimalIdAndStatutOrderByDateDebutDesc(Long animalId, StatutParrainage statut);
+
+    List<Parrainage> findAllByOrderByDateDebutDesc();
+
+    default List<Parrainage> rechercher(Long animalId, StatutParrainage statut) {
+        if (animalId != null && statut != null) {
+            return findByAnimalIdAndStatutOrderByDateDebutDesc(animalId, statut);
+        }
+        if (animalId != null) {
+            return findByAnimalIdOrderByDateDebutDesc(animalId);
+        }
+        if (statut != null) {
+            return findByStatutOrderByDateDebutDesc(statut);
+        }
+        return findAllByOrderByDateDebutDesc();
+    }
 }
