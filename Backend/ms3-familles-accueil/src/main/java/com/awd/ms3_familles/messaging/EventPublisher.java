@@ -1,5 +1,6 @@
 package com.awd.ms3_familles.messaging;
 
+import com.awd.ms3_familles.entity.FamilleAccueil;
 import com.awd.ms3_familles.entity.Placement;
 import com.awd.ms3_familles.enums.IssuePlacement;
 import org.springframework.amqp.AmqpException;
@@ -34,13 +35,13 @@ public class EventPublisher {
         data.put("motif", motif);
         send("placement.termine", "PlacementTerminé", data);
     }
-
     private Map<String, Object> base(Placement p) {
         Map<String, Object> data = new HashMap<>();
+        FamilleAccueil f = p.getFamille();
         data.put("placementId", p.getId());
         data.put("animalId", p.getAnimalId());
-        data.put("familleId", p.getFamille().getId());
-        data.put("familleEmail", p.getFamille().getEmail());
+        data.put("familleId", f.getKeycloakId() != null ? f.getKeycloakId() : String.valueOf(f.getId()));
+        data.put("familleEmail", f.getEmail());
         return data;
     }
 
