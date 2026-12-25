@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface FamilleRepository extends JpaRepository<FamilleAccueil, Long> {
@@ -15,4 +16,10 @@ public interface FamilleRepository extends JpaRepository<FamilleAccueil, Long> {
 
     @Query("SELECT f FROM FamilleAccueil f JOIN f.especesAcceptees e WHERE e = :espece")
     List<FamilleAccueil> findByEspece(@Param("espece") String espece);
+
+    boolean existsByEmail(String email);
+    boolean existsByIdAndKeycloakId(Long id, String keycloakId);
+    Optional<FamilleAccueil> findByKeycloakId(String keycloakId);
+    boolean existsByEmailAndIdNot(String email, Long id);
+    boolean existsByUtilisateurId(Long utilisateurId);
 }
