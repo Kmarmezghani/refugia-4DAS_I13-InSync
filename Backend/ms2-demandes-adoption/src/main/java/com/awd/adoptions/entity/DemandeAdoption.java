@@ -31,6 +31,7 @@ public class DemandeAdoption {
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "score_id")
     private ScoreCompatibilite score;
+    private String clientEmail;
 
     @PrePersist
     void onCreate() {

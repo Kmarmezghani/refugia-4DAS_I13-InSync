@@ -43,11 +43,29 @@ public class FamilleAccueil {
     @Column(nullable = false, updatable = false)
     private LocalDateTime dateCreation;
 
+    @Column(unique = true)
+    private Long utilisateurId;
+    private String keycloakId;
+
     @PrePersist
     protected void onCreate() {
         this.dateCreation = LocalDateTime.now();
         if (this.statut == null) {
             this.statut = StatutFamille.ACTIVE;
         }
+    }
+    @Transient
+    private int placesUtilisees;
+
+    public int getPlacesUtilisees() {
+        return placesUtilisees;
+    }
+
+    public void setPlacesUtilisees(int placesUtilisees) {
+        this.placesUtilisees = placesUtilisees;
+    }
+
+    public int getPlacesLibres() {
+        return (capacite == null ? 0 : capacite) - placesUtilisees;
     }
 }

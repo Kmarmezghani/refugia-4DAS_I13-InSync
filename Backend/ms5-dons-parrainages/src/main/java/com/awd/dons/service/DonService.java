@@ -1,25 +1,26 @@
 package com.awd.dons.service;
 
+import com.awd.dons.client.AnimalClient;
 import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.ResourceNotFoundException;
+import com.awd.dons.common.security.EmailConnecte;
 import com.awd.dons.dto.DonRequest;
 import com.awd.dons.dto.DonResponse;
 import com.awd.dons.dto.PaiementDonRequest;
 import com.awd.dons.dto.PaiementResponse;
 import com.awd.dons.entity.Don;
-import com.awd.dons.entity.Donateur;
 import com.awd.dons.entity.Paiement;
 import com.awd.dons.entity.Recu;
 import com.awd.dons.entity.StatutDon;
 import com.awd.dons.entity.StatutPaiement;
+import com.awd.dons.event.EventPublisher;
 import com.awd.dons.mapper.DonMapper;
 import com.awd.dons.mapper.PaiementMapper;
 import com.awd.dons.repository.DonRepository;
 import com.awd.dons.repository.PaiementRepository;
-import com.awd.dons.repository.RecuRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,19 +31,21 @@ public class DonService {
 
     private final DonRepository donRepository;
     private final PaiementRepository paiementRepository;
-    private final RecuRepository recuRepository;
-    private final DonateurService donateurService;
     private final PaiementService paiementService;
+    private final AnimalClient animalClient;
+    private final UtilisateurVerifier utilisateurVerifier;
+    private final EventPublisher eventPublisher;
 
-    /** Crée le don au statut EN_ATTENTE : il sera validé quand il sera payé. */
-    @Transactional
     public DonResponse creer(DonRequest req) {
-        Donateur donateur = donateurService.getEntity(req.donateurId());
+        utilisateurVerifier.verifierDonateur(req.donateurId());
 
-        // TODO S6 : vérifier l'animal auprès de MS1 (OpenFeign) -> 404 / 503
+        if (req.animalId() != null) {
+            verifierAnimal(req.animalId());
+        }
 
         Don don = new Don();
-        don.setDonateur(donateur);
+        don.setDonateurId(req.donateurId());
+        don.setDonateurEmail(EmailConnecte.pour(req.donateurId()));
         don.setAnimalId(req.animalId());
         don.setMontant(req.montant());
         don.setMessage(req.message());
@@ -53,45 +56,39 @@ public class DonService {
         return toResponse(don);
     }
 
-    @Transactional(readOnly = true)
-    public List<DonResponse> rechercher(Long animalId, Long donateurId) {
+    public List<DonResponse> rechercher(Long animalId, String donateurId) {
         return donRepository.rechercher(animalId, donateurId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public DonResponse getById(Long id) {
+    public DonResponse getById(String id) {
         return toResponse(getEntity(id));
     }
 
-    /** Paiement d'un don : seulement s'il est EN_ATTENTE. Génère le reçu et valide le don. */
-    @Transactional
-    public PaiementResponse payerDon(Long id, PaiementDonRequest req) {
+    public PaiementResponse payerDon(String id, PaiementDonRequest req) {
         Don don = getEntity(id);
         if (don.getStatut() != StatutDon.EN_ATTENTE) {
             throw new ConflictException("Ce don n'est pas en attente de paiement (statut " + don.getStatut() + ")");
         }
 
         Paiement paiement = new Paiement();
-        paiement.setDon(don);
+        paiement.setDonId(don.getId());
         paiement.setMontant(don.getMontant());
         paiement.setModePaiement(req.modePaiement());
         paiement.setDatePaiement(LocalDateTime.now());
         paiement.setStatut(StatutPaiement.VALIDE);
-        Recu recu = paiementService.enregistrerAvecRecu(paiement);
+        Paiement enregistre = paiementService.enregistrerAvecRecu(paiement);
 
         don.setStatut(StatutDon.VALIDE);
-        donRepository.save(don);
+        don = donRepository.save(don);
 
-        // TODO S7 : publier DonValidé (clé don.valide)
+        eventPublisher.donValide(don, enregistre);
 
-        return PaiementMapper.toResponse(recu.getPaiement(), recu);
+        return PaiementMapper.toResponse(enregistre, enregistre.getRecu());
     }
 
-    /** Un don n'est annulable que tant qu'il est EN_ATTENTE (pas encore payé). */
-    @Transactional
-    public DonResponse annuler(Long id) {
+    public DonResponse annuler(String id) {
         Don don = getEntity(id);
         if (don.getStatut() != StatutDon.EN_ATTENTE) {
             throw new ConflictException("Seul un don en attente peut être annulé (statut " + don.getStatut() + ")");
@@ -100,16 +97,21 @@ public class DonService {
         return toResponse(donRepository.save(don));
     }
 
-    /** Retrouve le paiement et le reçu du don (null s'il n'est pas encore payé), puis construit la réponse. */
+    private void verifierAnimal(Long animalId) {
+        try {
+            animalClient.findById(animalId);
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("Animal " + animalId + " introuvable dans MS1");
+        }
+    }
+
     private DonResponse toResponse(Don don) {
         Paiement paiement = paiementRepository.findFirstByDonIdOrderByDatePaiementDesc(don.getId()).orElse(null);
-        Recu recu = paiement != null
-                ? recuRepository.findByPaiementId(paiement.getId()).orElse(null)
-                : null;
+        Recu recu = paiement != null ? paiement.getRecu() : null;
         return DonMapper.toResponse(don, paiement, recu);
     }
 
-    private Don getEntity(Long id) {
+    private Don getEntity(String id) {
         return donRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Don " + id + " introuvable"));
     }
