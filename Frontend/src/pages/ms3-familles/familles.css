@@ -1,0 +1,6 @@
+
+.familles-filtres { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.familles li { display: grid; grid-template-columns: 2fr 1fr auto; gap: .75rem 2rem; align-items: center; padding: 1.2rem 0; border-bottom: 1px solid var(--trait); }
+.familles h2 { overflow-wrap: anywhere; }
+.statut.ACTIVE { background: #dff3e8; color: var(--reussite); }
+@media (max-width: 48rem) { .familles li { grid-template-columns: 1fr; } }
