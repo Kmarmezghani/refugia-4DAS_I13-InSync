@@ -20,6 +20,7 @@ const MENU_PERSONNEL = [
     { vers: '/gestion/veterinaire', texte: 'Vétérinaire' },
     { vers: '/gestion/utilisateurs', texte: 'Utilisateurs' },
     { vers: '/notifications', texte: 'Notifications' },
+    { vers: '/gestion/placements', texte: 'Placements' },
 ]
 const MENU_ADMIN = [
     { vers: '/gestion/statistiques', texte: 'Statistiques' },

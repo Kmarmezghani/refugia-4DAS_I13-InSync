@@ -20,6 +20,8 @@ import MonCompte from './pages/ms8-utilisateurs/MonCompte.jsx'
 import GestionUtilisateurs from './pages/ms8-utilisateurs/GestionUtilisateurs.jsx'
 import Familles from './pages/ms3-familles/Familles.jsx'
 import MaFamille from './pages/ms3-familles/MaFamille.jsx'
+import GestionPlacements from './pages/ms3-familles/GestionPlacements.jsx'
+
 
 export default function App() {
     return (
@@ -42,7 +44,7 @@ export default function App() {
                 {/* MS3 Familles d'accueil */}
                 <Route path="/ma-famille" element={<Protege role="CLIENT"><MaFamille /></Protege>} />
                 <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><Familles /></Protege>} />
-                <Route path="/gestion/placements" element={<Protege role="PERSONNEL"><PageAFaire titre="Placements" service="MS3" dossier="ms3-familles" /></Protege>} />
+                <Route path="/gestion/placements" element={<Protege role="PERSONNEL"><GestionPlacements /></Protege>} />
 
                 {/* MS7 Notifications */}
                 <Route path="/notifications" element={<Protege><MesNotifications /></Protege>} />
