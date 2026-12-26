@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.Map;
 
-@FeignClient(name = "ms1-animaux", url = "http://localhost:8010")
+@FeignClient(name = "ms1-animaux")
 public interface AnimalClient {
 
     @GetMapping("/api/animaux/{id}")

@@ -1,0 +1,40 @@
+/* Styles propres aux pages MS1 (le reste vient de styles/global.css). */
+.fiche-entete { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+.fiche-entete h1 { margin: 0 0 .25rem; }
+
+.galerie { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; }
+.galerie img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; }
+.galerie.petite { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.galerie li { display: flex; flex-direction: column; gap: .25rem; align-items: flex-start; }
+.etiquette { font-size: .8rem; font-weight: 600; }
+
+.caracteristiques { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; }
+.caracteristiques dt { font-weight: 600; }
+.caracteristiques dd { margin: 0; }
+
+.gestion-animal { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 2px solid currentColor; }
+.bloc { margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid rgba(0, 0, 0, .15); border-radius: 12px; }
+.bloc h3 { margin-top: 0; }
+.bloc.danger { border-color: #b3261e; }
+
+.formulaire { display: flex; flex-direction: column; gap: .9rem; max-width: 640px; }
+.formulaire label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; }
+.formulaire input, .formulaire select, .formulaire textarea { font: inherit; padding: .5rem .6rem; border: 1px solid rgba(0, 0, 0, .3); border-radius: 8px; }
+.formulaire label.case { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
+.formulaire.en-ligne { flex-direction: row; flex-wrap: wrap; align-items: flex-end; max-width: none; }
+.colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+@media (max-width: 600px) { .colonnes { grid-template-columns: 1fr; } }
+
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th, .tableau td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid rgba(0, 0, 0, .12); }
+
+.chiffres { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+.chiffres > div { flex: 1 1 220px; padding: 1rem 1.25rem; border: 1px solid rgba(0, 0, 0, .15); border-radius: 12px; display: flex; flex-direction: column; }
+.chiffres strong { font-size: 2rem; }
+
+.barres { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.barres li { display: grid; grid-template-columns: 11rem 1fr 3rem; align-items: center; gap: .75rem; }
+.barre { height: .8rem; background: rgba(0, 0, 0, .08); border-radius: 99px; overflow: hidden; }
+.barre > span { display: block; height: 100%; background: currentColor; border-radius: 99px; }
+
+.discret { opacity: .75; font-size: .9rem; }

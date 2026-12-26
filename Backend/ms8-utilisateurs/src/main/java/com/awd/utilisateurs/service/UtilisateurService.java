@@ -12,6 +12,9 @@ import com.awd.utilisateurs.repository.UtilisateurRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +26,7 @@ public class UtilisateurService {
 
     public static final int TAILLE_PAGE_MAX = 50;
 
-    /** Auteur des actions tant que Keycloak n'est pas branché ; ce sera ensuite le "sub" de l'admin. */
+    /** Auteur quand personne n'est connecte (inscription publique). */
     public static final String AUTEUR_PAR_DEFAUT = "SYSTEME";
 
     private final UtilisateurRepository utilisateurRepository;
@@ -93,7 +96,7 @@ public class UtilisateurService {
             throw new ConflitMetierException("Ce compte Keycloak est déjà relié à un autre profil");
         }
         Utilisateur u = Utilisateur.nouveau(r.keycloakId(), r.nom().trim(), r.prenom().trim(), email,
-                r.telephone(), UtilisateurMapper.toEntity(r.adresse()), r.type(), AUTEUR_PAR_DEFAUT);
+                r.telephone(), UtilisateurMapper.toEntity(r.adresse()), r.type(), auteurConnecte());
         return UtilisateurMapper.toResponse(utilisateurRepository.save(u));
     }
 
@@ -120,13 +123,13 @@ public class UtilisateurService {
     /** PATCH /statut : transition contrôlée (409 sinon), motif obligatoire pour suspendre ou désactiver. */
     public UtilisateurResponse changerStatut(Long id, ChangementStatutCompteRequest r) {
         Utilisateur u = trouver(id);
-        u.changerStatut(r.nouveauStatut(), r.motif(), AUTEUR_PAR_DEFAUT);
+        u.changerStatut(r.nouveauStatut(), r.motif(), auteurConnecte());
         return UtilisateurMapper.toResponse(u);
     }
 
     public UtilisateurResponse changerType(Long id, ChangementTypeRequest r) {
         Utilisateur u = trouver(id);
-        u.changerType(r.nouveauType(), r.motif(), AUTEUR_PAR_DEFAUT);
+        u.changerType(r.nouveauType(), r.motif(), auteurConnecte());
         return UtilisateurMapper.toResponse(u);
     }
 
@@ -137,7 +140,7 @@ public class UtilisateurService {
         if (utilisateurRepository.existsByKeycloakId(keycloakId)) {
             throw new ConflitMetierException("Ce compte Keycloak est déjà relié à un autre profil");
         }
-        u.lierKeycloak(keycloakId, AUTEUR_PAR_DEFAUT);
+        u.lierKeycloak(keycloakId, auteurConnecte());
         return UtilisateurMapper.toResponse(u);
     }
 
@@ -146,5 +149,14 @@ public class UtilisateurService {
     private Utilisateur trouver(Long id) {
         return utilisateurRepository.findById(id)
                 .orElseThrow(() -> RessourceIntrouvableException.utilisateur(id));
+    }
+
+    /** keycloakId (sub du jeton) de la personne connectée, ou SYSTEME pour une inscription publique. */
+    static String auteurConnecte() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return AUTEUR_PAR_DEFAUT;
+        }
+        return auth.getName();
     }
 }

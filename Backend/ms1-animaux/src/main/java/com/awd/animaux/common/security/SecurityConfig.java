@@ -26,8 +26,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    /** Personnel du refuge ; l'administrateur a les mêmes droits. */
     public static final String PERSONNEL = "hasAnyRole('PERSONNEL','ADMIN')";
+    public static final String ADMIN = "hasRole('ADMIN')";
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
