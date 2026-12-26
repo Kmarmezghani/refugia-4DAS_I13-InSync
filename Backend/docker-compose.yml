@@ -204,6 +204,33 @@ services:
       # MS8 cree les comptes dans Keycloak avec son client "ms8-utilisateurs"
       - KEYCLOAK_ADMIN_URL=http://keycloak:8180
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-postgres}
+
+  # ---------- MS3 Familles d'accueil ----------
+  ms3-familles:
+    build: ./ms3-familles-accueil
+    image: ${DOCKERHUB_USER:-local}/ms3-familles:1.0
+    container_name: ms3-familles
+    ports:
+      - "8030:8030"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/familles_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - EUREKA_INSTANCE_HOSTNAME=ms3-familles
+      - EUREKA_INSTANCE_PREFERIPADDRESS=false
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
   # ---------- MongoDB (base de MS7 Notifications) ----------
   mongo:
@@ -241,6 +268,29 @@ services:
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - MAIL_USERNAME=${MAIL_USERNAME:-}
       - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+
+  # ---------- MS5 Dons et parrainages ----------
+  ms5-dons-parrainages:
+    build: ./ms5-dons-parrainages
+    image: ${DOCKERHUB_USER:-local}/ms5-dons-parrainages:1.0
+    container_name: ms5-dons-parrainages
+    ports:
+      - "8050:8050"
+    depends_on:
+      mongo:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/refugia_ms5
+      - RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - EUREKA_HOSTNAME=ms5-dons-parrainages
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
 volumes:
   pgdata:
