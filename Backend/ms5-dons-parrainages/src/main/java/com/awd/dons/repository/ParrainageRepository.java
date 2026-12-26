@@ -16,6 +16,8 @@ public interface ParrainageRepository extends MongoRepository<Parrainage, String
 
     List<Parrainage> findByAnimalIdAndStatutIn(Long animalId, Collection<StatutParrainage> statuts);
 
+    List<Parrainage> findByDonateurIdOrderByDateDebutDesc(String donateurId);
+
     List<Parrainage> findByAnimalIdOrderByDateDebutDesc(Long animalId);
 
     List<Parrainage> findByStatutOrderByDateDebutDesc(StatutParrainage statut);
