@@ -4,3 +4,7 @@
 .familles h2 { overflow-wrap: anywhere; }
 .statut.ACTIVE { background: #dff3e8; color: var(--reussite); }
 @media (max-width: 48rem) { .familles li { grid-template-columns: 1fr; } }
+.placements { grid-column: 1 / -1; display: grid; gap: 1rem; padding: 1rem; background: var(--brume); border-radius: 6px; }
+.placement { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.placements .statut { background: var(--blanc); }
+.familles .placements li { display: flex; padding: .6rem 0; }

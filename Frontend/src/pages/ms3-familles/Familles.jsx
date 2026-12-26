@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client.js'
 import Message from '../../components/Message.jsx'
 import { ESPECES } from '../ms1-animaux/constantes.js'
+import Placements from './Placements.jsx'
 import './familles.css'
 
 export default function Familles() {
@@ -16,6 +17,8 @@ export default function Familles() {
     const [erreur, setErreur] = useState('')
     const [essai, setEssai] = useState(0)          // +1 = recharger la liste
     const [formulaire, setFormulaire] = useState(null) // null = fermé, {} = création, famille = modification
+
+    const [ouverte, setOuverte] = useState(null) // famille dont on voit les placements
 
     useEffect(() => {
         let actif = true
@@ -110,11 +113,15 @@ export default function Familles() {
                                 <p><strong>{f.placesLibres}</strong> place(s) libre(s) sur {f.capacite}</p>
                             </div>
                             <div className="actions">
+                                <button className="bouton discret" aria-expanded={ouverte === f.id} onClick={() => setOuverte(ouverte === f.id ? null : f.id)}>
+                                    {ouverte === f.id ? 'Fermer' : 'Placements'}
+                                </button>
                                 <button className="bouton discret" onClick={() => setFormulaire(f)}>Modifier</button>
                                 <button className="bouton discret" onClick={() => changerStatut(f)}>
                                     {f.statut === 'ACTIVE' ? 'Désactiver' : 'Activer'}
                                 </button>
                             </div>
+                            {ouverte === f.id && <Placements famille={f} apresChangement={() => setEssai((n) => n + 1)} />}
                         </li>
                     ))}
                 </ul>
