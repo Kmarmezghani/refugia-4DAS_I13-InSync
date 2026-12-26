@@ -1,81 +1,58 @@
-// Page « Ma famille » : une famille d'accueil consulte son dossier (lecture seule).
+// Espace de la famille d'accueil connectée (lecture seule).
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client.js'
 import Message from '../../components/Message.jsx'
-import { ESPECES } from '../ms1-animaux/constantes.js'
+import { CartePlacement, useAnimaux, especeTexte, jours, aujourdhui } from './commun.jsx'
 import './familles.css'
-
-const STATUTS = { EN_COURS: 'En cours', TERMINE: 'Terminé', ANNULE: 'Annulé' }
-const date = (d) => (d ? new Date(d).toLocaleDateString('fr-FR') : '')
 
 export default function MaFamille() {
     const [famille, setFamille] = useState(null)
     const [placements, setPlacements] = useState([])
-    const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState(null)
+    const animaux = useAnimaux(placements)
 
     useEffect(() => {
-        let actif = true
-        async function charger() {
-            try {
-                const f = await api('/api/familles/ma-famille') // MS3 lit mon identité dans le jeton
-                const liste = await api(`/api/familles/${f.id}/placements`)
-                // Le nom de chaque animal vient de MS1.
-                const complets = await Promise.all((liste ?? []).map(async (p) => {
-                    const animal = await api(`/api/animaux/${p.animalId}`).catch(() => null)
-                    return { ...p, nomAnimal: animal?.nom ?? `Animal n°${p.animalId}` }
-                }))
-                if (!actif) return
+        api('/api/familles/ma-famille')
+            .then(async (f) => {
+                setPlacements(await api(`/api/familles/${f.id}/placements`) ?? [])
                 setFamille(f)
-                setPlacements(complets.sort((a, b) => b.id - a.id))
-            } catch (e) {
-                if (actif) setErreur(e)
-            } finally {
-                if (actif) setChargement(false)
-            }
-        }
-        charger()
-        return () => { actif = false }
+            })
+            .catch(setErreur)
     }, [])
+
+    const accueils = placements.filter((p) => p.statut !== 'ANNULE')
+    const actifs = accueils.filter((p) => p.statut === 'EN_COURS')
+    const anciens = placements.filter((p) => p.statut !== 'EN_COURS').sort((a, b) => b.id - a.id)
+    const impact = [
+        [new Set(accueils.map((p) => p.animalId)).size, 'animaux accueillis'],
+        [accueils.filter((p) => p.issue === 'ADOPTION').length, 'adoptions rendues possibles'],
+        [accueils.reduce((s, p) => s + Math.max(jours(p.dateDebut, p.dateFinReelle ?? aujourdhui()), 0), 0), 'jours de soins offerts'],
+    ]
+    const cartes = (liste) => <ul className="ms3-grille">{liste.map((p) => <CartePlacement key={p.id} p={p} animal={animaux[p.animalId]} />)}</ul>
 
     return (
         <section className="page">
-            <h1>Ma famille d'accueil</h1>
-
-            {chargement && <p className="chargement" role="status">Chargement…</p>}
-
+            <h1>Ma famille d’accueil</h1>
+            {!famille && !erreur && <p className="chargement" role="status">Chargement…</p>}
             {erreur && (erreur.status === 404
-                ? <Message>Votre compte n'est pas encore enregistré comme famille d'accueil. Contactez le refuge.</Message>
+                ? <Message>Votre compte n’est pas encore enregistré comme famille d’accueil. Contactez le refuge.</Message>
                 : <Message type="erreur">{erreur.message}</Message>)}
-
-            {famille && (
-                <>
+            {famille && <>
+                <div className="ms3-profil">
                     <h2>{famille.nom}</h2>
-                    <p className="note">{[famille.email, famille.telephone, famille.adresse].filter(Boolean).join(' · ')}</p>
-                    <p>
-                        <span className={`statut ${famille.statut}`}>{famille.statut === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
-                        {' '}<strong>{famille.placesLibres}</strong> place(s) libre(s) sur {famille.capacite}
-                    </p>
-                    <p>Espèces acceptées : {(famille.especesAcceptees ?? []).map((e) => ESPECES[e] ?? e).join(', ') || 'aucune'}</p>
-
-                    <h2>Mes animaux accueillis</h2>
-                    {placements.length === 0 && <p className="note">Aucun placement pour le moment.</p>}
-                    <ul className="familles">
-                        {placements.map((p) => (
-                            <li key={p.id} className="placement">
-                                <div>
-                                    <strong>{p.nomAnimal}</strong>
-                                    <p className="note">
-                                        Depuis le {date(p.dateDebut)}
-                                        {p.dateFinReelle ? `, jusqu'au ${date(p.dateFinReelle)}` : p.dateFinPrevue && `, fin prévue le ${date(p.dateFinPrevue)}`}
-                                    </p>
-                                </div>
-                                <span className="statut">{STATUTS[p.statut]}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </>
-            )}
+                    <p>{[famille.email, famille.telephone, famille.adresse].filter(Boolean).join(' · ')}</p>
+                    <p>{famille.especesAcceptees?.map((e) => <span key={e} className="ms3-puce">{especeTexte(e)}</span>)}</p>
+                    <progress max={famille.capacite} value={famille.placesUtilisees} aria-label="Places occupées" />
+                    <p>{famille.placesLibres} place(s) libre(s) sur {famille.capacite} · {famille.statut === 'ACTIVE' ? 'Famille active' : 'Famille inactive'}</p>
+                </div>
+                <div className="ms3-grille">
+                    {impact.map(([n, texte]) => <div key={texte} className="ms3-tuile"><strong>{n}</strong><span>{texte}</span></div>)}
+                </div>
+                <h2>À la maison en ce moment</h2>
+                {actifs.length ? cartes(actifs) : <p className="note">Aucun protégé à la maison pour le moment.</p>}
+                <h2>Anciens protégés</h2>
+                {anciens.length ? cartes(anciens) : <p className="note">Votre histoire commence bientôt.</p>}
+            </>}
         </section>
     )
 }

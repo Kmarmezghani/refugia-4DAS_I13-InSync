@@ -3,136 +3,104 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client.js'
 import Message from '../../components/Message.jsx'
 import { ESPECES } from '../ms1-animaux/constantes.js'
+import Statistiques from './Statistiques.jsx'
 import Placements from './Placements.jsx'
+import Assistant from './Assistant.jsx'
+import Alertes from './Alertes.jsx'
+import { Tiroir, especeTexte } from './commun.jsx'
 import './familles.css'
 
 export default function Familles() {
-    const [familles, setFamilles] = useState([])
+    const [familles, setFamilles] = useState(null)
+    const [recherche, setRecherche] = useState('')
     const [statut, setStatut] = useState('')
     const [espece, setEspece] = useState('')
     const [disponibles, setDisponibles] = useState(false)
-    const [page, setPage] = useState(0)
-    const [totalPages, setTotalPages] = useState(0)
-    const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState('')
-    const [essai, setEssai] = useState(0)          // +1 = recharger la liste
-    const [formulaire, setFormulaire] = useState(null) // null = fermé, {} = création, famille = modification
-
-    const [ouverte, setOuverte] = useState(null) // famille dont on voit les placements
+    const [essai, setEssai] = useState(0)
+    const [panneau, setPanneau] = useState(null) // { type: 'form' | 'placements' | 'assistant', id }
 
     useEffect(() => {
-        let actif = true
-        setChargement(true)
-        setErreur('')
-        const filtres = new URLSearchParams({ page, size: 10, disponibles })
-        if (statut) filtres.set('statut', statut)
-        if (espece) filtres.set('espece', espece)
+        api('/api/familles?size=100')
+            .then((r) => { setFamilles(r?.content ?? []); setErreur('') })
+            .catch((e) => setErreur(e.message))
+    }, [essai])
 
-        api(`/api/familles?${filtres}`)
-            .then((r) => {
-                if (!actif) return
-                setFamilles(r?.content ?? [])
-                setTotalPages(r?.totalPages ?? 0)
-            })
-            .catch((e) => actif && setErreur(e.message))
-            .finally(() => actif && setChargement(false))
+    const recharger = () => setEssai((n) => n + 1)
+    const fermer = () => setPanneau(null)
+    const termine = () => { fermer(); recharger() }
+    const choisie = familles?.find((f) => f.id === panneau?.id)
+    const visibles = (familles ?? []).filter((f) =>
+        `${f.nom} ${f.email} ${f.adresse}`.toLowerCase().includes(recherche.toLowerCase())
+        && (!statut || f.statut === statut)
+        && (!espece || f.especesAcceptees?.includes(espece))
+        && (!disponibles || (f.statut === 'ACTIVE' && f.placesLibres > 0)))
 
-        return () => { actif = false }
-    }, [statut, espece, disponibles, page, essai])
-
-    // Change un filtre et revient à la première page.
-    const filtrer = (changer, valeur) => { changer(valeur); setPage(0) }
-
-    async function changerStatut(famille) {
-        const nouveau = famille.statut === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+    async function changerStatut(f) {
         try {
-            await api(`/api/familles/${famille.id}/statut?statut=${nouveau}`, { methode: 'PATCH' })
-            setEssai((n) => n + 1)
-        } catch (e) {
-            setErreur(e.message)
-        }
+            await api(`/api/familles/${f.id}/statut?statut=${f.statut === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}`, { methode: 'PATCH' })
+            recharger()
+        } catch (e) { setErreur(e.message) }
     }
 
     return (
         <section className="page">
             <div className="titre-rang">
-                <h1>Familles d'accueil</h1>
-                <button className="bouton" onClick={() => setFormulaire({})}>Ajouter une famille</button>
+                <h1>Familles d’accueil</h1>
+                <div className="actions">
+                    <button className="bouton" onClick={() => setPanneau({ type: 'assistant' })}>Placer un animal</button>
+                    <button className="bouton discret" onClick={() => setPanneau({ type: 'form' })}>Ajouter une famille</button>
+                </div>
+            </div>
+            <Statistiques key={`s${essai}`} />
+            <Alertes key={`a${essai}`} ouvrir={(id) => setPanneau({ type: 'placements', id })} apresChangement={recharger} />
+
+            <div className="ms3-filtres">
+                <input type="search" aria-label="Rechercher" placeholder="Nom, e-mail ou adresse…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+                <select aria-label="Statut" value={statut} onChange={(e) => setStatut(e.target.value)}>
+                    <option value="">Tous les statuts</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+                </select>
+                <select aria-label="Espèce" value={espece} onChange={(e) => setEspece(e.target.value)}>
+                    <option value="">Toutes les espèces</option>
+                    {Object.entries(ESPECES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                </select>
+                <label><input type="checkbox" checked={disponibles} onChange={(e) => setDisponibles(e.target.checked)} /> Avec une place libre</label>
             </div>
 
-            {formulaire && (
-                <FormulaireFamille
-                    key={formulaire.id ?? 'nouvelle'}
-                    famille={formulaire}
-                    fermer={() => setFormulaire(null)}
-                    enregistre={() => { setFormulaire(null); setEssai((n) => n + 1) }}
-                />
+            {erreur && <Message type="erreur" action={<button className="bouton discret" onClick={recharger}>Réessayer</button>}>{erreur}</Message>}
+            {!familles && !erreur && <p className="chargement" role="status">Chargement…</p>}
+            {familles && !visibles.length && <Message>Aucune famille ne correspond.</Message>}
+
+            <ul className="ms3-grille">
+                {visibles.map((f) => (
+                    <li key={f.id} className="ms3-carte">
+                        <div className="ms3-ligne ms3-tete">
+                            <h2>{f.nom}</h2>
+                            <span className="ms3-badge">{f.statut === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
+                        </div>
+                        <p className="note">{[f.email, f.telephone, f.adresse].filter(Boolean).join(' · ')}</p>
+                        <p>{f.especesAcceptees?.map((e) => <span key={e} className="ms3-puce">{especeTexte(e)}</span>)}</p>
+                        <div className="ms3-places" aria-hidden="true">
+                            {Array.from({ length: Math.min(f.capacite, 12) }, (_, i) => <i key={i} className={i < f.placesUtilisees ? 'pris' : ''} />)}
+                        </div>
+                        <p>{f.placesUtilisees} / {f.capacite} place(s) occupée(s)</p>
+                        <div className="actions">
+                            <button className="bouton" onClick={() => setPanneau({ type: 'placements', id: f.id })}>Placements</button>
+                            <button className="bouton discret" onClick={() => setPanneau({ type: 'form', id: f.id })}>Modifier</button>
+                            <button className="bouton discret" onClick={() => changerStatut(f)}>{f.statut === 'ACTIVE' ? 'Désactiver' : 'Activer'}</button>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
+            {panneau?.type === 'assistant' && <Tiroir titre="Placer un animal" fermer={fermer}><Assistant enregistre={termine} /></Tiroir>}
+            {panneau?.type === 'form' && (
+                <Tiroir titre={choisie ? `Modifier ${choisie.nom}` : 'Nouvelle famille'} fermer={fermer}>
+                    <FormulaireFamille famille={choisie ?? {}} fermer={fermer} enregistre={termine} />
+                </Tiroir>
             )}
-
-            <div className="familles-filtres">
-                <label className="filtre">
-                    Statut
-                    <select value={statut} onChange={(e) => filtrer(setStatut, e.target.value)}>
-                        <option value="">Tous</option>
-                        <option value="ACTIVE">Active</option>
-                        <option value="INACTIVE">Inactive</option>
-                    </select>
-                </label>
-                <label className="filtre">
-                    Espèce
-                    <select value={espece} onChange={(e) => filtrer(setEspece, e.target.value)}>
-                        <option value="">Toutes</option>
-                        {Object.entries(ESPECES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                    </select>
-                </label>
-                <label className="filtre">
-                    <input type="checkbox" checked={disponibles} onChange={(e) => filtrer(setDisponibles, e.target.checked)} />
-                    Avec une place libre
-                </label>
-            </div>
-
-            {chargement && <p className="chargement" role="status">Chargement des familles…</p>}
-            {!chargement && erreur && (
-                <Message type="erreur" action={<button className="bouton discret" onClick={() => setEssai(essai + 1)}>Réessayer</button>}>
-                    {erreur}
-                </Message>
-            )}
-            {!chargement && !erreur && familles.length === 0 && <Message>Aucune famille à afficher.</Message>}
-
-            {!chargement && !erreur && (
-                <ul className="familles">
-                    {familles.map((f) => (
-                        <li key={f.id}>
-                            <div>
-                                <h2>{f.nom}</h2>
-                                <p className="note">{[f.email, f.telephone, f.adresse].filter(Boolean).join(' · ')}</p>
-                                <p>{(f.especesAcceptees ?? []).map((e) => ESPECES[e] ?? e).join(', ') || 'Aucune espèce'}</p>
-                            </div>
-                            <div>
-                                <span className={`statut ${f.statut}`}>{f.statut === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
-                                <p><strong>{f.placesLibres}</strong> place(s) libre(s) sur {f.capacite}</p>
-                            </div>
-                            <div className="actions">
-                                <button className="bouton discret" aria-expanded={ouverte === f.id} onClick={() => setOuverte(ouverte === f.id ? null : f.id)}>
-                                    {ouverte === f.id ? 'Fermer' : 'Placements'}
-                                </button>
-                                <button className="bouton discret" onClick={() => setFormulaire(f)}>Modifier</button>
-                                <button className="bouton discret" onClick={() => changerStatut(f)}>
-                                    {f.statut === 'ACTIVE' ? 'Désactiver' : 'Activer'}
-                                </button>
-                            </div>
-                            {ouverte === f.id && <Placements famille={f} apresChangement={() => setEssai((n) => n + 1)} />}
-                        </li>
-                    ))}
-                </ul>
-            )}
-
-            {totalPages > 1 && (
-                <nav className="pagination" aria-label="Pages">
-                    <button className="bouton discret" disabled={page === 0} onClick={() => setPage(page - 1)}>Précédente</button>
-                    <span>Page {page + 1} sur {totalPages}</span>
-                    <button className="bouton discret" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Suivante</button>
-                </nav>
+            {panneau?.type === 'placements' && choisie && (
+                <Tiroir titre={choisie.nom} fermer={fermer}><Placements famille={choisie} apresChangement={recharger} /></Tiroir>
             )}
         </section>
     )
@@ -160,6 +128,10 @@ function FormulaireFamille({ famille, fermer, enregistre }) {
 
     async function envoyer(evenement) {
         evenement.preventDefault() // empêche le rechargement de la page
+        // Nos propres messages, à la place des bulles du navigateur.
+        if (!utilisateurId) return setErreur('Choisissez le compte de la famille.')
+        if (!(Number(capacite) >= 1)) return setErreur('La capacité doit être au moins 1.')
+        if (especes.length === 0) return setErreur('Cochez au moins une espèce.')
         setEnvoi(true)
         setErreur('')
         try {
@@ -175,9 +147,9 @@ function FormulaireFamille({ famille, fermer, enregistre }) {
     }
 
     return (
-        <form className="formulaire" onSubmit={envoyer}>
+        <form className="formulaire" onSubmit={envoyer} noValidate>
             <fieldset>
-                <legend>{famille.id ? `Modifier ${famille.nom}` : 'Nouvelle famille'}</legend>
+                <legend>Informations</legend>
 
                 {!famille.utilisateurId && (
                     <label className="champ">

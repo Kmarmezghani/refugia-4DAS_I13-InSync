@@ -1,10 +1,42 @@
-
-.familles-filtres { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
-.familles li { display: grid; grid-template-columns: 2fr 1fr auto; gap: .75rem 2rem; align-items: center; padding: 1.2rem 0; border-bottom: 1px solid var(--trait); }
-.familles h2 { overflow-wrap: anywhere; }
-.statut.ACTIVE { background: #dff3e8; color: var(--reussite); }
-@media (max-width: 48rem) { .familles li { grid-template-columns: 1fr; } }
-.placements { grid-column: 1 / -1; display: grid; gap: 1rem; padding: 1rem; background: var(--brume); border-radius: 6px; }
-.placement { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
-.placements .statut { background: var(--blanc); }
-.familles .placements li { display: flex; padding: .6rem 0; }
+/* Tout le CSS MS3 est préfixé « ms3- » pour ne rien faire fuiter. */
+.ms3-grille, .ms3-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
+.ms3-pile { display: grid; gap: 1rem; width: 100%; }
+.ms3-carte, .ms3-tuile, .ms3-profil, .ms3-alertes { padding: 1.25rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--blanc); }
+.ms3-carte { display: flex; flex-direction: column; gap: .7rem; border-top: 5px solid var(--c, var(--principal)); }
+.ms3-ligne { display: flex; gap: 1rem; align-items: center; }
+.ms3-tete { justify-content: space-between; }
+.ms3-EN_COURS { --c: var(--principal); --f: var(--brume); }
+.ms3-RETARD { --c: #a8203a; --f: #fcebee; }
+.ms3-BIENTOT { --c: #b58100; --f: #fff3c9; }
+.ms3-ADOPTION { --c: var(--accent); --f: #fff0e4; }
+.ms3-RETOUR_AU_REFUGE { --c: #3d6fa5; --f: #e8f0f9; }
+.ms3-ANNULATION { --c: #7b8582; --f: #eef0ef; }
+.ms3-carte.ms3-ADOPTION { background: var(--f); }
+.ms3-badge { display: inline-block; padding: .2rem .75rem; border-radius: 99px; background: var(--f, var(--brume)); border: 1px solid var(--c, var(--trait)); font-weight: 650; font-size: .92rem; }
+.ms3-puce { display: inline-block; margin: 0 .4rem .3rem 0; padding: .15rem .7rem; border-radius: 99px; background: var(--brume); color: var(--encre); }
+.ms3-places { display: flex; flex-wrap: wrap; gap: .35rem; }
+.ms3-places > i { width: 1.6rem; height: .65rem; border-radius: 99px; border: 1.5px solid var(--principal); }
+.ms3-places > i.pris { background: var(--principal); }
+.ms3-carte progress, .ms3-profil progress { width: 100%; accent-color: var(--c, var(--principal)); }
+.ms3-filtres { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
+.ms3-filtres > input[type='search'] { flex: 1 1 16rem; }
+.ms3-tuile { display: grid; gap: .5rem; justify-items: center; align-content: center; text-align: center; }
+.ms3-tuile > strong { font: 700 2.6rem/1 var(--titre); color: var(--principal); }
+.ms3-tuile.alerte { background: #fcebee; }
+.ms3-tuile.large { grid-column: 1 / -1; justify-items: stretch; }
+.ms3-anneau { width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(var(--blanc) 58%, transparent 60%), conic-gradient(var(--principal) var(--taux), var(--brume) 0); }
+.ms3-barre { display: grid; grid-template-columns: 7rem 1fr 2rem; gap: .75rem; align-items: center; text-align: left; }
+.ms3-barre > div { height: .8rem; background: var(--brume); border-radius: 99px; overflow: hidden; }
+.ms3-barre i { display: block; height: 100%; background: var(--accent); }
+.ms3-alertes > ul { display: grid; gap: .6rem; margin-top: .8rem; }
+.ms3-alertes li { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; padding: .7rem 1rem; border-left: 5px solid var(--c); background: var(--f); border-radius: 8px; }
+.ms3-alertes li > span:first-child { flex: 1 1 14rem; }
+.ms3-profil { background: var(--principal); color: var(--blanc); display: grid; gap: .7rem; }
+.ms3-profil progress { accent-color: var(--accent); }
+.ms3-tiroir { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(34rem, 100%); max-width: 100%; padding: 0; border: 0; color: var(--encre); }
+.ms3-tiroir::backdrop { background: rgb(12 64 55 / .45); }
+.ms3-tiroir > div { min-height: 100%; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.ms3-tiroir header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.ms3-onglets { display: flex; gap: .5rem; border-bottom: 1px solid var(--trait); }
+.ms3-onglets > button { border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; padding: .6rem .8rem; cursor: pointer; }
+.ms3-onglets > button.actif { border-color: var(--accent); font-weight: 700; }
