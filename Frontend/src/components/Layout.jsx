@@ -12,6 +12,7 @@ const MENU_CLIENT = [
     { vers: '/mes-demandes', texte: 'Mes demandes' },
     { vers: '/mon-profil', texte: 'Mon profil' },
     { vers: '/notifications', texte: 'Notifications' },
+    { vers: '/ma-famille', texte: 'Ma famille' },
 ]
 const MENU_PERSONNEL = [
     { vers: '/gestion/demandes', texte: 'Demandes' },
@@ -22,6 +23,7 @@ const MENU_PERSONNEL = [
     { vers: '/gestion/veterinaire', texte: 'Vétérinaire' },
     { vers: '/gestion/utilisateurs', texte: 'Utilisateurs' },
     { vers: '/notifications', texte: 'Notifications' },
+    { vers: '/gestion/placements', texte: 'Placements' },
 ]
 const MENU_ADMIN = [
     { vers: '/gestion/statistiques', texte: 'Statistiques' },

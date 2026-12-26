@@ -22,6 +22,10 @@ import Dons from './pages/ms5-dons/Dons.jsx'
 import GestionDons from './pages/ms5-dons/GestionDons.jsx'
 import GestionParrainages from './pages/ms5-dons/GestionParrainages.jsx'
 import StatistiquesDons from './pages/ms5-dons/StatistiquesDons.jsx'
+import Familles from './pages/ms3-familles/Familles.jsx'
+import MaFamille from './pages/ms3-familles/MaFamille.jsx'
+import GestionPlacements from './pages/ms3-familles/GestionPlacements.jsx'
+
 
 export default function App() {
     return (
@@ -41,6 +45,11 @@ export default function App() {
                 <Route path="/mon-profil" element={<Protege role="CLIENT"><MonProfil /></Protege>} />
                 <Route path="/gestion/demandes" element={<Protege role="PERSONNEL"><GestionDemandes /></Protege>} />
 
+                {/* MS3 Familles d'accueil */}
+                <Route path="/ma-famille" element={<Protege role="CLIENT"><MaFamille /></Protege>} />
+                <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><Familles /></Protege>} />
+                <Route path="/gestion/placements" element={<Protege role="PERSONNEL"><GestionPlacements /></Protege>} />
+
                 {/* MS7 Notifications */}
                 <Route path="/notifications" element={<Protege><MesNotifications /></Protege>} />
 
@@ -50,7 +59,6 @@ export default function App() {
                 <Route path="/gestion/utilisateurs" element={<Protege role="PERSONNEL"><GestionUtilisateurs /></Protege>} />
 
                 {/* Pages des autres services : remplacer <PageAFaire /> par la vraie page */}
-                <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><PageAFaire titre="Familles d'accueil" service="MS3" dossier="ms3-familles" /></Protege>} />
                 <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><PageAFaire titre="Suivi vétérinaire" service="MS4" dossier="ms4-veterinaire" /></Protege>} />
                 {/* MS5 Dons et parrainages */}
                 <Route path="/dons" element={<Protege><Dons /></Protege>} />
