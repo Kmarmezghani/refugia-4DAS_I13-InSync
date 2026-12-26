@@ -1,7 +1,12 @@
 /* Styles des pages Dons et parrainages (MS5) */
 .dons-formulaires { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.5rem; align-items: start; margin-top: 2rem; }
 .carte-don { display: grid; gap: 1.25rem; justify-items: start; max-width: none; }
-.carte-don > h2 { width: 100%; padding-top: 1.2rem; border-top: 3px solid var(--principal); font-size: 1.3rem; }
+.don-entete { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; padding-top: 1.2rem; border-top: 3px solid var(--principal); }
+.don-entete h2 { font-size: 1.3rem; }
+.don-cible { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
+.don-cible label { display: inline-flex; flex-direction: row; align-items: center; gap: .5rem; margin: 0; font-weight: 600; cursor: pointer; }
+.don-cible input[type='radio'] { width: 1.2rem; height: 1.2rem; margin: 0; padding: 0; accent-color: var(--principal); }
+.don-champs { display: grid; gap: .9rem; width: 100%; }
 .carte-don .message { width: 100%; }
 
 .paiement { display: grid; gap: .9rem; width: 100%; padding: 1rem 1.1rem; border-radius: 6px; background: var(--brume); }
@@ -39,3 +44,25 @@
 .classement-barre { height: .9rem; border-radius: 999px; background: var(--brume); overflow: hidden; }
 .classement-barre span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
 .classement-montant { font-weight: 650; white-space: nowrap; }
+
+/* Reçu imprimable */
+.recu-fond { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgba(24, 48, 43, .55); overflow-y: auto; }
+.recu-fenetre { display: grid; gap: 1.25rem; width: min(100%, 36rem); padding: 1.75rem; border-radius: 8px; background: var(--blanc); }
+.recu-a-imprimer { display: grid; gap: 1rem; }
+.recu-entete { display: flex; align-items: center; gap: .8rem; padding-bottom: 1rem; border-bottom: 3px solid var(--principal); }
+.recu-refuge { font: 700 1.5rem/1 var(--titre); color: var(--principal); }
+.recu-numero { font: 600 1.05rem/1.3 var(--texte); overflow-wrap: anywhere; }
+.recu-details { display: grid; margin: 0; border-top: 1px solid var(--trait); }
+.recu-details > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .6rem 0; border-bottom: 1px solid var(--trait); }
+.recu-details dt { color: var(--encre-douce); }
+.recu-details dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.recu-total dd { font: 700 1.4rem/1.2 var(--titre); color: var(--principal); }
+.recu-merci { font-weight: 600; }
+
+@media print {
+    body * { visibility: hidden; }
+    .recu-a-imprimer, .recu-a-imprimer * { visibility: visible; }
+    .recu-fond { position: absolute; inset: 0; display: block; padding: 0; background: none; }
+    .recu-a-imprimer { position: absolute; top: 0; left: 0; width: 100%; padding: 2rem; }
+    .recu-boutons { display: none; }
+}

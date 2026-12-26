@@ -39,8 +39,10 @@ export default function FormulaireParrainage({ donateurId, animaux, nomAnimal, a
 
     return (
         <form className="formulaire carte-don" onSubmit={envoyer}>
-            <fieldset>
-                <legend>Parrainer un animal</legend>
+            <div className="don-entete">
+                <h2>Parrainer un animal</h2>
+            </div>
+            <div className="don-champs">
                 <p className="note">Un soutien chaque mois pour un animal précis, jusqu'à son adoption.</p>
                 <label className="champ">
                     Animal
@@ -53,7 +55,7 @@ export default function FormulaireParrainage({ donateurId, animaux, nomAnimal, a
                     Montant par mois (DT)
                     <input type="number" min="1" step="0.01" inputMode="decimal" value={somme} onChange={(e) => setSomme(e.target.value)} />
                 </label>
-            </fieldset>
+            </div>
             {erreur && <Message type="erreur">{erreur}</Message>}
             {succes && <Message type="succes">{succes}</Message>}
             <button className="bouton" disabled={envoi}>{envoi ? 'Envoi…' : 'Parrainer'}</button>

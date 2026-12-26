@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client.js'
 import Message from '../../components/Message.jsx'
 import ChoixPaiement from './ChoixPaiement.jsx'
+import BoutonRecu from './Recu.jsx'
 import { MODES_PAIEMENT, STATUTS_PARRAINAGE, dateEnFrancais, montant } from './outils.js'
 
 export default function MesParrainages({ version, nomAnimal, apresChangement }) {
@@ -47,13 +48,15 @@ export default function MesParrainages({ version, nomAnimal, apresChangement }) 
 
 function UnParrainage({ parrainage, nomAnimal, apresChangement }) {
     const [paiementOuvert, setPaiementOuvert] = useState(false)
-    const [recu, setRecu] = useState('')
+    const [recu, setRecu] = useState(null)
     const [historique, setHistorique] = useState(null)
     const [erreurHistorique, setErreurHistorique] = useState('')
 
+    const objetPaiement = `Parrainage de ${nomAnimal(parrainage.animalId)} (paiement mensuel)`
+
     async function payer(mode) {
         const resultat = await api(`/api/parrainages/${parrainage.id}/paiements`, { methode: 'POST', corps: { modePaiement: mode } })
-        setRecu(resultat?.numeroRecu ?? '')
+        setRecu(resultat)
         setPaiementOuvert(false)
         setHistorique(null)
         apresChangement()
@@ -87,13 +90,17 @@ function UnParrainage({ parrainage, nomAnimal, apresChangement }) {
 
             <div className="actions">
                 {parrainage.statut === 'ACTIF' && !paiementOuvert && (
-                    <button className="bouton discret" onClick={() => { setRecu(''); setPaiementOuvert(true) }}>Payer ce mois</button>
+                    <button className="bouton discret" onClick={() => { setRecu(null); setPaiementOuvert(true) }}>Payer ce mois</button>
                 )}
                 <button className="bouton discret" onClick={basculerHistorique}>{historique ? 'Masquer les paiements' : 'Voir les paiements'}</button>
             </div>
 
             {paiementOuvert && <ChoixPaiement montantAPayer={parrainage.montantMensuel} onPayer={payer} onAnnuler={() => setPaiementOuvert(false)} />}
-            {recu && <Message type="succes">Merci ! Le mois est payé. Reçu n° <strong>{recu}</strong>.</Message>}
+            {recu && (
+                <Message type="succes" action={<BoutonRecu numero={recu.numeroRecu} somme={recu.montant} date={recu.datePaiement} objet={objetPaiement} mode={recu.modePaiement} />}>
+                    Merci ! Le mois est payé. Reçu n° <strong>{recu.numeroRecu}</strong>.
+                </Message>
+            )}
             {erreurHistorique && <p className="erreur-courte" role="alert">{erreurHistorique}</p>}
 
             {historique && (historique.length === 0
@@ -106,6 +113,7 @@ function UnParrainage({ parrainage, nomAnimal, apresChangement }) {
                                 <span>{montant(pa.montant)}</span>
                                 <span>{MODES_PAIEMENT[pa.modePaiement] ?? pa.modePaiement}</span>
                                 <span>Reçu n° {pa.numeroRecu}</span>
+                                <BoutonRecu numero={pa.numeroRecu} somme={pa.montant} date={pa.datePaiement} objet={objetPaiement} mode={pa.modePaiement} />
                             </li>
                         ))}
                     </ul>

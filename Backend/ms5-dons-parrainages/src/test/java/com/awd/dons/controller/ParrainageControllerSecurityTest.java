@@ -2,8 +2,9 @@ package com.awd.dons.controller;
 
 import com.awd.dons.common.exception.ConflictException;
 import com.awd.dons.common.exception.GlobalExceptionHandler;
+import com.awd.dons.common.exception.ResourceNotFoundException;
 import com.awd.dons.config.SecurityConfig;
-import com.awd.dons.service.ParrainageService;
+import com.awd.dons.service.DonService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -30,27 +31,23 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ParrainageController.class)
-class ParrainageControllerSecurityTest {
+@WebMvcTest(DonController.class)
+class DonControllerSecurityTest {
 
     @Configuration
-    @Import({ParrainageController.class, SecurityConfig.class, GlobalExceptionHandler.class})
+    @Import({DonController.class, SecurityConfig.class, GlobalExceptionHandler.class})
     static class Config {
     }
 
-    private static final String TERMINER = """
-            {"statut": "TERMINE", "motif": "Demande du donateur"}
-            """;
-
-    private static final String PAIEMENT = """
-            {"modePaiement": "CARTE"}
+    private static final String DON_VALIDE = """
+            {"donateurId": "kc-amine", "animalId": 1, "montant": 50.00, "message": "Pour les soins"}
             """;
 
     @Autowired
     MockMvc mvc;
 
     @MockitoBean
-    ParrainageService parrainageService;
+    DonService donService;
     @MockitoBean
     JwtDecoder jwtDecoder;
 
@@ -64,89 +61,58 @@ class ParrainageControllerSecurityTest {
     }
 
     @Test
-    void laListeDesParrainagesSansTokenDonne401() throws Exception {
-        mvc.perform(get("/api/parrainages")).andExpect(status().isUnauthorized());
+    void creerUnDonSansTokenDonne401() throws Exception {
+        mvc.perform(post("/api/dons").contentType(MediaType.APPLICATION_JSON).content(DON_VALIDE))
+                .andExpect(status().isUnauthorized());
+        verify(donService, never()).creer(any());
     }
 
     @Test
-    void unClientPeutCreerUnParrainage() throws Exception {
-        mvc.perform(post("/api/parrainages").with(utilisateur("kc-amine", "CLIENT"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"donateurId": "kc-amine", "animalId": 1, "montantMensuel": 50.00}
-                                """))
+    void unClientPeutCreerUnDon() throws Exception {
+        mvc.perform(post("/api/dons").with(utilisateur("kc-amine", "CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content(DON_VALIDE))
                 .andExpect(status().isCreated());
-        verify(parrainageService).creer(any());
+        verify(donService).creer(any());
     }
 
     @Test
-    void unDoublonDeParrainageDonne409() throws Exception {
-        when(parrainageService.creer(any())).thenThrow(new ConflictException("Déjà parrainé"));
-        mvc.perform(post("/api/parrainages").with(utilisateur("kc-amine", "CLIENT"))
+    void unDonSansDonateurDonne400() throws Exception {
+        mvc.perform(post("/api/dons").with(utilisateur("kc-amine", "CLIENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"donateurId": "kc-amine", "animalId": 1, "montantMensuel": 50.00}
+                                {"animalId": 1, "montant": 50.00}
                                 """))
-                .andExpect(status().isConflict());
+                .andExpect(status().isBadRequest());
+        verify(donService, never()).creer(any());
     }
 
     @Test
-    void laListeDeTousLesParrainagesEstInterditeAuClient() throws Exception {
-        mvc.perform(get("/api/parrainages").with(utilisateur("kc-amine", "CLIENT")))
+    void laListeDeTousLesDonsEstInterditeAuClient() throws Exception {
+        mvc.perform(get("/api/dons").with(utilisateur("kc-amine", "CLIENT")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void lePersonnelVoitTousLesParrainages() throws Exception {
-        when(parrainageService.rechercher(any(), any())).thenReturn(List.of());
-        mvc.perform(get("/api/parrainages").with(utilisateur("kc-ahmed", "PERSONNEL")))
+    void lePersonnelVoitTousLesDons() throws Exception {
+        when(donService.rechercher(any(), any())).thenReturn(List.of());
+        mvc.perform(get("/api/dons").with(utilisateur("kc-ahmed", "PERSONNEL")))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void mesParrainagesSansTokenDonne401() throws Exception {
-        mvc.perform(get("/api/parrainages/mes-parrainages")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void mesParrainagesUtiliseLIdentifiantDuToken() throws Exception {
-        when(parrainageService.mesParrainages("kc-amine")).thenReturn(List.of());
-        mvc.perform(get("/api/parrainages/mes-parrainages").with(utilisateur("kc-amine", "CLIENT")))
+    void mesDonsUtiliseLIdentifiantDuToken() throws Exception {
+        when(donService.mesDons("kc-amine")).thenReturn(List.of());
+        mvc.perform(get("/api/dons/mes-dons").param("donateurId", "pirate")
+                        .with(utilisateur("kc-amine", "CLIENT")))
                 .andExpect(status().isOk());
-        verify(parrainageService).mesParrainages("kc-amine");
-        verify(parrainageService, never()).getById(any());
+        verify(donService).mesDons("kc-amine");
+        verify(donService, never()).getById(any());
     }
 
     @Test
-    void unClientNePeutPasTerminerUnParrainage() throws Exception {
-        mvc.perform(patch("/api/parrainages/p1/statut").with(utilisateur("kc-amine", "CLIENT"))
-                        .contentType(MediaType.APPLICATION_JSON).content(TERMINER))
+    void unClientNePeutPasAnnulerUnDon() throws Exception {
+        mvc.perform(patch("/api/dons/d1/annuler").with(utilisateur("kc-amine", "CLIENT")))
                 .andExpect(status().isForbidden());
-        verify(parrainageService, never()).changerStatut(any(), any());
-    }
-
-    @Test
-    void lePersonnelPeutTerminerUnParrainage() throws Exception {
-        mvc.perform(patch("/api/parrainages/p1/statut").with(utilisateur("kc-ahmed", "PERSONNEL"))
-                        .contentType(MediaType.APPLICATION_JSON).content(TERMINER))
-                .andExpect(status().isOk());
-        verify(parrainageService).changerStatut(eq("p1"), any());
-    }
-
-    @Test
-    void unClientPeutPayerSonMois() throws Exception {
-        mvc.perform(post("/api/parrainages/p1/paiements").with(utilisateur("kc-amine", "CLIENT"))
-                        .contentType(MediaType.APPLICATION_JSON).content(PAIEMENT))
-                .andExpect(status().isCreated());
-        verify(parrainageService).payerMois(eq("p1"), any());
-    }
-
-    @Test
-    void payerDeuxFoisLeMemeMoisDonne409() throws Exception {
-        when(parrainageService.payerMois(eq("p1"), any()))
-                .thenThrow(new ConflictException("Le mois en cours est déjà payé"));
-        mvc.perform(post("/api/parrainages/p1/paiements").with(utilisateur("kc-amine", "CLIENT"))
-                        .contentType(MediaType.APPLICATION_JSON).content(PAIEMENT))
-                .andExpect(status().isConflict());
+        verify(donService, never()).annuler(any());
     }
 }

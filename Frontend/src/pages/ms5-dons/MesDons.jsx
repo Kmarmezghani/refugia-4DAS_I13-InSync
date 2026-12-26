@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client.js'
 import Message from '../../components/Message.jsx'
 import ChoixPaiement from './ChoixPaiement.jsx'
+import BoutonRecu from './Recu.jsx'
 import { STATUTS_DON, dateEnFrancais, montant } from './outils.js'
 
 export default function MesDons({ version, nomAnimal, apresChangement }) {
@@ -54,13 +55,19 @@ function UnDon({ don, nomAnimal, apresChangement }) {
         apresChangement()
     }
 
+    const objet = don.animalId == null ? 'Don au refuge' : `Don pour ${nomAnimal(don.animalId)}`
+
     return (
         <li>
             <div className="ligne-don">
                 <div>
-                    <h3>{don.animalId == null ? 'Don au refuge' : `Don pour ${nomAnimal(don.animalId)}`}</h3>
+                    <h3>{objet}</h3>
                     <p className="note">{dateEnFrancais(don.dateDon)}{don.message ? ` · « ${don.message} »` : ''}</p>
-                    {don.numeroRecu && <p className="note">Reçu n° {don.numeroRecu}</p>}
+                    {don.numeroRecu && (
+                        <p className="note">
+                            Reçu n° {don.numeroRecu} · <BoutonRecu numero={don.numeroRecu} somme={don.montant} date={don.dateDon} objet={objet} />
+                        </p>
+                    )}
                 </div>
                 <div className="ligne-don-droite">
                     <strong className="somme">{montant(don.montant)}</strong>

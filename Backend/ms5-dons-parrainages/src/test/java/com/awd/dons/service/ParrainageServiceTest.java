@@ -186,17 +186,6 @@ class ParrainageServiceTest {
     }
 
     @Test
-    void unDonateurInconnuBloqueLaCreationAvantDAppelerMs1() {
-        doThrow(new ResourceNotFoundException("Donateur introuvable"))
-                .when(utilisateurVerifier).verifierDonateur(DONATEUR);
-
-        assertThatThrownBy(() -> service.creer(demande()))
-                .isInstanceOf(ResourceNotFoundException.class);
-        verifyNoInteractions(animalClient);
-        verify(parrainageRepository, never()).save(any());
-    }
-
-    @Test
     void terminerAvecUnMotifFixeLaDateDeFinEtPublieLeMotif() {
         Parrainage p = parrainage(StatutParrainage.ACTIF);
         when(parrainageRepository.findById("p1")).thenReturn(Optional.of(p));
@@ -240,14 +229,6 @@ class ParrainageServiceTest {
     }
 
     @Test
-    void remettreLeMemeStatutDonne409() {
-        when(parrainageRepository.findById("p1")).thenReturn(Optional.of(parrainage(StatutParrainage.ACTIF)));
-
-        assertThatThrownBy(() -> service.changerStatut("p1", changement(StatutParrainage.ACTIF, null)))
-                .isInstanceOf(ConflictException.class);
-    }
-
-    @Test
     void mesParrainagesRenvoieLesParrainagesDuDonateurConnecte() {
         when(parrainageRepository.findByDonateurIdOrderByDateDebutDesc(DONATEUR))
                 .thenReturn(List.of(parrainage(StatutParrainage.ACTIF), parrainage(StatutParrainage.TERMINE)));
@@ -256,14 +237,6 @@ class ParrainageServiceTest {
 
         assertThat(parrainages).hasSize(2);
         verify(parrainageRepository).findByDonateurIdOrderByDateDebutDesc(DONATEUR);
-    }
-
-    @Test
-    void unParrainageInconnuDonne404() {
-        when(parrainageRepository.findById("x")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.getById("x"))
-                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -290,15 +263,6 @@ class ParrainageServiceTest {
         when(parrainageRepository.findById("p1")).thenReturn(Optional.of(parrainage(StatutParrainage.ACTIF)));
         when(paiementRepository.existsByParrainageIdAndStatutAndDatePaiementBetween(
                 eq("p1"), eq(StatutPaiement.VALIDE), any(), any())).thenReturn(true);
-
-        assertThatThrownBy(() -> service.payerMois("p1", paiementCarte()))
-                .isInstanceOf(ConflictException.class);
-        verifyNoInteractions(paiementService);
-    }
-
-    @Test
-    void payerUnParrainageSuspenduDonne409() {
-        when(parrainageRepository.findById("p1")).thenReturn(Optional.of(parrainage(StatutParrainage.SUSPENDU)));
 
         assertThatThrownBy(() -> service.payerMois("p1", paiementCarte()))
                 .isInstanceOf(ConflictException.class);

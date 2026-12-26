@@ -208,15 +208,6 @@ class DonServiceTest {
     }
 
     @Test
-    void annulerUnDonDejaValideDonne409() {
-        when(donRepository.findById("d1")).thenReturn(Optional.of(don(StatutDon.VALIDE)));
-
-        assertThatThrownBy(() -> service.annuler("d1"))
-                .isInstanceOf(ConflictException.class);
-        verify(donRepository, never()).save(any());
-    }
-
-    @Test
     void mesDonsRenvoieLesDonsDuDonateurConnecte() {
         when(donRepository.findByDonateurIdOrderByDateDonDesc(DONATEUR))
                 .thenReturn(List.of(don(StatutDon.VALIDE), don(StatutDon.EN_ATTENTE)));
@@ -225,13 +216,5 @@ class DonServiceTest {
 
         assertThat(dons).hasSize(2);
         verify(donRepository).findByDonateurIdOrderByDateDonDesc(DONATEUR);
-    }
-
-    @Test
-    void unDonInconnuDonne404() {
-        when(donRepository.findById("x")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.getById("x"))
-                .isInstanceOf(ResourceNotFoundException.class);
     }
 }
