@@ -62,6 +62,12 @@ public class DonService {
                 .toList();
     }
 
+    public List<DonResponse> mesDons(String donateurId) {
+        return donRepository.findByDonateurIdOrderByDateDonDesc(donateurId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     public DonResponse getById(String id) {
         return toResponse(getEntity(id));
     }

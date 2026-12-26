@@ -15,6 +15,9 @@ const MENU_CLIENT = [
 ]
 const MENU_PERSONNEL = [
     { vers: '/gestion/demandes', texte: 'Demandes' },
+        { vers: '/gestion/dons', texte: 'Dons reçus' },
+    { vers: '/gestion/parrainages', texte: 'Parrainages' },
+    { vers: '/gestion/statistiques-dons', texte: 'Stats des dons' },
     { vers: '/gestion/familles', texte: 'Familles' },
     { vers: '/gestion/veterinaire', texte: 'Vétérinaire' },
     { vers: '/gestion/utilisateurs', texte: 'Utilisateurs' },

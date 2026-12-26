@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -35,6 +37,13 @@ public class ParrainageController {
     public List<ParrainageResponse> rechercher(@RequestParam(required = false) Long animalId,
                                                @RequestParam(required = false) StatutParrainage statut) {
         return parrainageService.rechercher(animalId, statut);
+    }
+
+    @GetMapping("/mes-parrainages")
+    @PreAuthorize("hasAnyRole('CLIENT','PERSONNEL')")
+    @Operation(summary = "Les parrainages de l'utilisateur connecté")
+    public List<ParrainageResponse> mesParrainages(@AuthenticationPrincipal Jwt jwt) {
+        return parrainageService.mesParrainages(jwt.getSubject());
     }
 
     @GetMapping("/{id}")
