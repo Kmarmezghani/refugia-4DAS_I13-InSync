@@ -8,6 +8,9 @@ import PageAFaire from './components/PageAFaire.jsx'
 import Accueil from './pages/commun/Accueil.jsx'
 import Introuvable from './pages/commun/Introuvable.jsx'
 import ListeAnimaux from './pages/ms1-animaux/ListeAnimaux.jsx'
+import FicheAnimal from './pages/ms1-animaux/FicheAnimal.jsx'
+import FormulaireAnimal from './pages/ms1-animaux/FormulaireAnimal.jsx'
+import Statistiques from './pages/ms1-animaux/Statistiques.jsx'
 import MesDemandes from './pages/ms2-adoptions/MesDemandes.jsx'
 import MonProfil from './pages/ms2-adoptions/MonProfil.jsx'
 import GestionDemandes from './pages/ms2-adoptions/GestionDemandes.jsx'
@@ -17,35 +20,39 @@ import MonCompte from './pages/ms8-utilisateurs/MonCompte.jsx'
 import GestionUtilisateurs from './pages/ms8-utilisateurs/GestionUtilisateurs.jsx'
 
 export default function App() {
-  return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Accueil />} />
+    return (
+        <Routes>
+            <Route element={<Layout />}>
+                <Route path="/" element={<Accueil />} />
 
-        {/* MS1 Animaux */}
-        <Route path="/animaux" element={<ListeAnimaux />} />
+                {/* MS1 Animaux */}
+                <Route path="/animaux" element={<ListeAnimaux />} />
+                <Route path="/animaux/:id" element={<FicheAnimal />} />
+                <Route path="/gestion/animaux/nouveau" element={<Protege role="PERSONNEL"><FormulaireAnimal /></Protege>} />
+                <Route path="/gestion/animaux/:id/modifier" element={<Protege role="PERSONNEL"><FormulaireAnimal /></Protege>} />
+                <Route path="/gestion/statistiques" element={<Protege role="ADMIN"><Statistiques /></Protege>} />
 
-        {/* MS2 Demandes d'adoption */}
-        <Route path="/mes-demandes" element={<Protege role="CLIENT"><MesDemandes /></Protege>} />
-        <Route path="/mon-profil" element={<Protege role="CLIENT"><MonProfil /></Protege>} />
-        <Route path="/gestion/demandes" element={<Protege role="PERSONNEL"><GestionDemandes /></Protege>} />
+                {/* MS2 Demandes d'adoption */}
+                <Route path="/mes-demandes" element={<Protege role="CLIENT"><MesDemandes /></Protege>} />
+                <Route path="/mon-profil" element={<Protege role="CLIENT"><MonProfil /></Protege>} />
+                <Route path="/gestion/demandes" element={<Protege role="PERSONNEL"><GestionDemandes /></Protege>} />
 
-        {/* MS7 Notifications */}
-        <Route path="/notifications" element={<Protege><MesNotifications /></Protege>} />
+                {/* MS7 Notifications */}
+                <Route path="/notifications" element={<Protege><MesNotifications /></Protege>} />
 
-        {/* MS8 Utilisateurs */}
-        <Route path="/inscription" element={<Inscription />} />
-        <Route path="/mon-compte" element={<Protege><MonCompte /></Protege>} />
-        <Route path="/gestion/utilisateurs" element={<Protege role="PERSONNEL"><GestionUtilisateurs /></Protege>} />
+                {/* MS8 Utilisateurs */}
+                <Route path="/inscription" element={<Inscription />} />
+                <Route path="/mon-compte" element={<Protege><MonCompte /></Protege>} />
+                <Route path="/gestion/utilisateurs" element={<Protege role="PERSONNEL"><GestionUtilisateurs /></Protege>} />
 
-        {/* Pages des autres services : remplacer <PageAFaire /> par la vraie page */}
-        <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><PageAFaire titre="Familles d'accueil" service="MS3" dossier="ms3-familles" /></Protege>} />
-        <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><PageAFaire titre="Suivi vétérinaire" service="MS4" dossier="ms4-veterinaire" /></Protege>} />
-        <Route path="/dons" element={<Protege><PageAFaire titre="Dons et parrainages" service="MS5" dossier="ms5-dons" /></Protege>} />
-        <Route path="/visites" element={<PageAFaire titre="Visites et événements" service="MS6" dossier="ms6-visites" />} />
+                {/* Pages des autres services : remplacer <PageAFaire /> par la vraie page */}
+                <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><PageAFaire titre="Familles d'accueil" service="MS3" dossier="ms3-familles" /></Protege>} />
+                <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><PageAFaire titre="Suivi vétérinaire" service="MS4" dossier="ms4-veterinaire" /></Protege>} />
+                <Route path="/dons" element={<Protege><PageAFaire titre="Dons et parrainages" service="MS5" dossier="ms5-dons" /></Protege>} />
+                <Route path="/visites" element={<PageAFaire titre="Visites et événements" service="MS6" dossier="ms6-visites" />} />
 
-        <Route path="*" element={<Introuvable />} />
-      </Route>
-    </Routes>
-  )
+                <Route path="*" element={<Introuvable />} />
+            </Route>
+        </Routes>
+    )
 }
