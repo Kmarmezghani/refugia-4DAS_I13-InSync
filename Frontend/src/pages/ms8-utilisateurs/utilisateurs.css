@@ -1,0 +1,26 @@
+/* Styles de la gestion des utilisateurs (MS8) */
+.filtres { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.utilisateurs { border-top: 1px solid var(--trait); }
+.utilisateurs > li { border-bottom: 1px solid var(--trait); }
+.utilisateur-ligne { display: grid; grid-template-columns: minmax(0, 2.5fr) 1.2fr 7rem auto; align-items: center; gap: .5rem 1.5rem; padding: 1rem 0; }
+.utilisateur-nom h2 { font-size: 1.2rem; }
+.utilisateur-nom p { overflow-wrap: anywhere; }
+.etat { justify-self: start; padding: .1rem .6rem; border-radius: 4px; background: #dff3e8; color: var(--reussite); font-weight: 600; }
+.etat.SUSPENDU { background: #fff0c4; color: #6b4700; }
+.etat.DESACTIVE { background: #fcebee; color: var(--rouge); }
+.utilisateur-detail { display: grid; gap: 1.25rem; margin-bottom: 1.5rem; padding: 1.25rem; border-radius: 6px; background: var(--brume); }
+.utilisateur-detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .8rem 2rem; margin: 0; }
+.utilisateur-detail dt { color: var(--encre-douce); }
+.utilisateur-detail dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.changer-type { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.saisie-motif { display: grid; gap: .8rem; max-width: 36rem; }
+.saisie-motif label { display: grid; gap: .35rem; font-weight: 600; }
+.saisie-motif textarea { width: 100%; font-weight: 400; resize: vertical; }
+.journal ul { display: grid; gap: .4rem; margin-top: .6rem; }
+.journal li { display: grid; grid-template-columns: 11rem 1fr; gap: 0 1rem; }
+@media (max-width: 48rem) {
+  .utilisateur-ligne { grid-template-columns: 1fr auto; }
+  .utilisateur-nom { grid-column: 1 / -1; }
+  .utilisateur-ligne .bouton { grid-column: 1 / -1; justify-self: start; }
+  .journal li { grid-template-columns: 1fr; }
+}
