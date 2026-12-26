@@ -104,6 +104,20 @@ class ParrainageControllerSecurityTest {
     }
 
     @Test
+    void mesParrainagesSansTokenDonne401() throws Exception {
+        mvc.perform(get("/api/parrainages/mes-parrainages")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void mesParrainagesUtiliseLIdentifiantDuToken() throws Exception {
+        when(parrainageService.mesParrainages("kc-amine")).thenReturn(List.of());
+        mvc.perform(get("/api/parrainages/mes-parrainages").with(utilisateur("kc-amine", "CLIENT")))
+                .andExpect(status().isOk());
+        verify(parrainageService).mesParrainages("kc-amine");
+        verify(parrainageService, never()).getById(any());
+    }
+
+    @Test
     void unClientNePeutPasTerminerUnParrainage() throws Exception {
         mvc.perform(patch("/api/parrainages/p1/statut").with(utilisateur("kc-amine", "CLIENT"))
                         .contentType(MediaType.APPLICATION_JSON).content(TERMINER))

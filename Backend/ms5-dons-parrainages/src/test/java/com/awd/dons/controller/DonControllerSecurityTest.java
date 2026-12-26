@@ -100,6 +100,21 @@ class DonControllerSecurityTest {
     }
 
     @Test
+    void mesDonsSansTokenDonne401() throws Exception {
+        mvc.perform(get("/api/dons/mes-dons")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void mesDonsUtiliseLIdentifiantDuToken() throws Exception {
+        when(donService.mesDons("kc-amine")).thenReturn(List.of());
+        mvc.perform(get("/api/dons/mes-dons").param("donateurId", "pirate")
+                        .with(utilisateur("kc-amine", "CLIENT")))
+                .andExpect(status().isOk());
+        verify(donService).mesDons("kc-amine");
+        verify(donService, never()).getById(any());
+    }
+
+    @Test
     void unClientNePeutPasAnnulerUnDon() throws Exception {
         mvc.perform(patch("/api/dons/d1/annuler").with(utilisateur("kc-amine", "CLIENT")))
                 .andExpect(status().isForbidden());

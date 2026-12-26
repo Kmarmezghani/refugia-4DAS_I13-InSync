@@ -248,6 +248,17 @@ class ParrainageServiceTest {
     }
 
     @Test
+    void mesParrainagesRenvoieLesParrainagesDuDonateurConnecte() {
+        when(parrainageRepository.findByDonateurIdOrderByDateDebutDesc(DONATEUR))
+                .thenReturn(List.of(parrainage(StatutParrainage.ACTIF), parrainage(StatutParrainage.TERMINE)));
+
+        List<ParrainageResponse> parrainages = service.mesParrainages(DONATEUR);
+
+        assertThat(parrainages).hasSize(2);
+        verify(parrainageRepository).findByDonateurIdOrderByDateDebutDesc(DONATEUR);
+    }
+
+    @Test
     void unParrainageInconnuDonne404() {
         when(parrainageRepository.findById("x")).thenReturn(Optional.empty());
 
