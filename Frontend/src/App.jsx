@@ -18,6 +18,10 @@ import MesNotifications from './pages/ms7-notifications/MesNotifications.jsx'
 import Inscription from './pages/ms8-utilisateurs/Inscription.jsx'
 import MonCompte from './pages/ms8-utilisateurs/MonCompte.jsx'
 import GestionUtilisateurs from './pages/ms8-utilisateurs/GestionUtilisateurs.jsx'
+import Dons from './pages/ms5-dons/Dons.jsx'
+import GestionDons from './pages/ms5-dons/GestionDons.jsx'
+import GestionParrainages from './pages/ms5-dons/GestionParrainages.jsx'
+import StatistiquesDons from './pages/ms5-dons/StatistiquesDons.jsx'
 
 export default function App() {
     return (
@@ -48,7 +52,11 @@ export default function App() {
                 {/* Pages des autres services : remplacer <PageAFaire /> par la vraie page */}
                 <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><PageAFaire titre="Familles d'accueil" service="MS3" dossier="ms3-familles" /></Protege>} />
                 <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><PageAFaire titre="Suivi vétérinaire" service="MS4" dossier="ms4-veterinaire" /></Protege>} />
-                <Route path="/dons" element={<Protege><PageAFaire titre="Dons et parrainages" service="MS5" dossier="ms5-dons" /></Protege>} />
+                {/* MS5 Dons et parrainages */}
+                <Route path="/dons" element={<Protege><Dons /></Protege>} />
+                <Route path="/gestion/dons" element={<Protege role="PERSONNEL"><GestionDons /></Protege>} />
+                <Route path="/gestion/parrainages" element={<Protege role="PERSONNEL"><GestionParrainages /></Protege>} />
+                <Route path="/gestion/statistiques-dons" element={<Protege role="PERSONNEL"><StatistiquesDons /></Protege>} />
                 <Route path="/visites" element={<PageAFaire titre="Visites et événements" service="MS6" dossier="ms6-visites" />} />
 
                 <Route path="*" element={<Introuvable />} />

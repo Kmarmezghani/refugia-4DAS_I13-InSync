@@ -1,0 +1,41 @@
+/* Styles des pages Dons et parrainages (MS5) */
+.dons-formulaires { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.5rem; align-items: start; margin-top: 2rem; }
+.carte-don { display: grid; gap: 1.25rem; justify-items: start; max-width: none; }
+.carte-don > h2 { width: 100%; padding-top: 1.2rem; border-top: 3px solid var(--principal); font-size: 1.3rem; }
+.carte-don .message { width: 100%; }
+
+.paiement { display: grid; gap: .9rem; width: 100%; padding: 1rem 1.1rem; border-radius: 6px; background: var(--brume); }
+.paiement fieldset { margin: 0; padding: 0; border: 0; }
+.paiement legend { padding: 0; margin-bottom: .5rem; font-weight: 650; }
+.paiement-choix { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.paiement-choix label { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.paiement-choix input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--principal); }
+
+.liste-dons { margin-top: 1rem; border-top: 1px solid var(--trait); }
+.liste-dons > li { display: grid; gap: .8rem; padding: 1.1rem 0; border-bottom: 1px solid var(--trait); }
+.ligne-don { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem 2rem; }
+.ligne-don h3 { overflow-wrap: anywhere; }
+.ligne-don-droite { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.somme { font: 700 1.2rem/1.2 var(--titre); color: var(--principal); }
+
+.etiquette { display: inline-block; padding: .15rem .65rem; border-radius: 4px; background: var(--brume); font-size: .95rem; font-weight: 600; }
+.etiquette.VALIDE, .etiquette.ACTIF { background: #dff3e8; color: var(--reussite); }
+.etiquette.EN_ATTENTE, .etiquette.SUSPENDU { background: #fdecdc; color: var(--orange-texte); }
+.etiquette.ANNULE, .etiquette.TERMINE { background: #eceff0; color: var(--encre-douce); }
+
+.historique { display: grid; gap: .35rem; padding: .8rem 1rem; border-radius: 6px; background: var(--brume); }
+.historique li { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+
+.fin-parrainage .champ-motif { display: grid; gap: .35rem; flex-basis: 100%; max-width: 30rem; font-weight: 600; }
+.fin-parrainage .champ-motif input { font-weight: 400; }
+
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.chiffres li { display: grid; gap: .25rem; padding: 1.2rem 1.25rem; border-radius: 6px; background: var(--brume); border-left: 6px solid var(--principal); }
+.chiffres strong { font: 700 clamp(1.6rem, 3vw, 2.2rem)/1.1 var(--titre); color: var(--principal); }
+
+.classement { display: grid; gap: .7rem; max-width: 50rem; }
+.classement li { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr auto; align-items: center; gap: 1rem; }
+.classement-nom { font-weight: 650; overflow-wrap: anywhere; }
+.classement-barre { height: .9rem; border-radius: 999px; background: var(--brume); overflow: hidden; }
+.classement-barre span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.classement-montant { font-weight: 650; white-space: nowrap; }
