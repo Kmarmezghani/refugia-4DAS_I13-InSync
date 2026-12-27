@@ -30,11 +30,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Endpoints, codes HTTP et regles d'acces, sans Keycloak :
  * le jeton est simule et KeycloakService est remplace par un mock.
  */
-@SpringBootTest
+@SpringBootTest(properties = "notifications.service-key=01234567890123456789012345678901")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class UtilisateurApiTest {
+    @Test
+    void adresseVeterinaireReserveeAuServiceEtSoumiseAuxPreferences() throws Exception {
+        var utilisateur = enregistrer("vet", "vet@example.org");
+        String url = "/internal/ms4/preference-email";
+        mvc.perform(get(url).header("X-MS4-Account", "vet")).andExpect(status().isUnauthorized());
+        var requete = get(url).header("X-MS4-Mail-Key", "01234567890123456789012345678901")
+                .header("X-MS4-Account", "vet");
+        mvc.perform(requete).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string("vet@example.org"));
+        utilisateur.modifierPreferences(new com.awd.utilisateurs.entity.Preferences(false, false, false, "fr"));
+        repository.flush();
+        mvc.perform(requete).andExpect(status().isNoContent());
+    }
+
 
     private static final String INSCRIPTION = """
             {"nom":"Ben Henia","prenom":"Youssef","email":"nouveau@esprit.tn","motDePasse":"Secret123!",

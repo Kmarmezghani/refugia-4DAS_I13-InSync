@@ -3,6 +3,7 @@ package com.awd.veterinaire.controller;
 import com.awd.veterinaire.common.security.EcritureVeterinaire;
 import com.awd.veterinaire.dto.ChangementStatutTraitementRequest;
 import com.awd.veterinaire.dto.TraitementRequest;
+import com.awd.veterinaire.dto.CorrectionTraitementRequest;
 import com.awd.veterinaire.dto.TraitementResponse;
 import com.awd.veterinaire.service.TraitementService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -34,6 +36,13 @@ import java.util.List;
 public class TraitementController {
 
     private final TraitementService service;
+
+    @Operation(summary = "Corriger les détails d’un traitement")
+    @EcritureVeterinaire
+    @PutMapping("/treatments/{id}")
+    public TraitementResponse corriger(@PathVariable Long id, @Valid @RequestBody CorrectionTraitementRequest request) {
+        return service.corriger(id, request);
+    }
 
     @Operation(summary = "Prescrire un traitement")
     @ApiResponse(responseCode = "400", description = "Requête invalide", content = @Content)

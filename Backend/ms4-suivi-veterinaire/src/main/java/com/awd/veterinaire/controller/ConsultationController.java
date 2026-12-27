@@ -2,6 +2,7 @@ package com.awd.veterinaire.controller;
 
 import com.awd.veterinaire.common.security.EcritureVeterinaire;
 import com.awd.veterinaire.dto.ConsultationRequest;
+import com.awd.veterinaire.dto.CorrectionConsultationRequest;
 import com.awd.veterinaire.dto.ConsultationResponse;
 import com.awd.veterinaire.service.ConsultationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -32,6 +34,13 @@ import java.util.List;
 public class ConsultationController {
 
     private final ConsultationService service;
+
+    @Operation(summary = "Corriger une consultation")
+    @EcritureVeterinaire
+    @PutMapping("/consultations/{id}")
+    public ConsultationResponse corriger(@PathVariable Long id, @Valid @RequestBody CorrectionConsultationRequest request) {
+        return service.corriger(id, request);
+    }
 
     @Operation(summary = "Enregistrer une consultation et notifier le personnel")
     @ApiResponse(responseCode = "400", description = "Requête invalide", content = @Content)

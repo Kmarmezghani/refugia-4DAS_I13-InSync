@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,10 +16,12 @@ import java.time.LocalDate;
 public class CorrectionVaccinationRequest {
 
     @Pattern(regexp = "(?s).*\\S.*")
+    @Size(max = 2000)
     @Setter(onMethod_ = @JsonSetter(nulls = Nulls.FAIL))
     private String vaccin;
 
     @Setter(onMethod_ = @JsonSetter(nulls = Nulls.FAIL))
+    @PastOrPresent
     private LocalDate dateVaccination;
 
     private LocalDate dateRappel;

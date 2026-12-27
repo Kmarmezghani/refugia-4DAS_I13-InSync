@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "traitement")
+@SQLRestriction("id not in (select a.soin_id from annulation_soin a where a.type_soin = 'treatments')")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Traitement {
@@ -52,11 +54,16 @@ public class Traitement {
     public Traitement(DossierMedical dossier, String medicament, String posologie,
             LocalDate dateDebut, LocalDate dateFin) {
         this.dossier = dossier;
+        corriger(medicament, posologie, dateDebut, dateFin);
+        statut = StatutTraitement.EN_COURS;
+    }
+
+    public void corriger(String medicament, String posologie,
+            LocalDate dateDebut, LocalDate dateFin) {
         this.medicament = medicament;
         this.posologie = posologie;
         this.dateDebut = dateDebut;
         this.dateFin = dateFin;
-        statut = StatutTraitement.EN_COURS;
     }
 
     public void changerStatut(StatutTraitement cible) {

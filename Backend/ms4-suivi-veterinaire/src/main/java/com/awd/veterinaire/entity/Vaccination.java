@@ -2,6 +2,8 @@ package com.awd.veterinaire.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.SecondaryTable;
+import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -14,6 +16,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -22,6 +25,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "vaccination")
+@SQLRestriction("id not in (select a.soin_id from annulation_soin a where a.type_soin = 'vaccinations')")
+@SecondaryTable(name = "responsable_rappel", pkJoinColumns = @PrimaryKeyJoinColumn(name = "vaccination_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Vaccination {
@@ -46,6 +51,10 @@ public class Vaccination {
 
     @Column(nullable = false)
     private boolean rappelPublie;
+
+    @lombok.Setter
+    @Column(table = "responsable_rappel", name = "responsable_id")
+    private String responsableId;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)

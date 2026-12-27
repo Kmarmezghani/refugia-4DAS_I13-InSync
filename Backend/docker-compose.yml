@@ -144,6 +144,7 @@ services:
       - EUREKA_INSTANCE_HOSTNAME=ms1-animaux
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - REFUGIA_PHOTOS_DOSSIER=/data/photos
+      - MAIL_PERSONNEL=${MAIL_PERSONNEL:-}
 
   # ---------- MySQL (bases distinctes pour MS2, MS3 et MS4) ----------
   mysql:
@@ -218,6 +219,22 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       MS4_RAPPELS_CRON: "${MS4_RAPPELS_CRON:-0 0 8 * * *}"
 
+  # Clé interne générée une fois par installation, lisible uniquement par MS7 et MS8.
+  notifications-init:
+    image: postgres:16
+    volumes:
+      - notifications_key:/run/notifications
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        cd /run/notifications
+        if [ ! -s notifications.service-key ]; then
+          head -c 48 /dev/urandom | base64 -w 0 > key.tmp
+          wc -c < key.tmp | grep -qx 64
+          mv key.tmp notifications.service-key
+        fi
+
   # ---------- MS8 Utilisateurs ----------
   ms8-utilisateurs:
     build: ./ms8-utilisateurs
@@ -225,7 +242,11 @@ services:
     container_name: ms8-utilisateurs
     ports:
       - "8090:8090"
+    volumes:
+      - notifications_key:/run/notifications:ro
     depends_on:
+      notifications-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       eureka-server:
@@ -238,6 +259,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-postgres}
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - EUREKA_INSTANCE_HOSTNAME=ms8-utilisateurs
+      - SPRING_CONFIG_IMPORT=configtree:/run/notifications/
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       # MS8 cree les comptes dans Keycloak avec son client "ms8-utilisateurs"
       - KEYCLOAK_ADMIN_URL=http://keycloak:8180
@@ -288,7 +310,11 @@ services:
     container_name: ms7-notifications
     ports:
       - "8070:8070"
+    volumes:
+      - notifications_key:/run/notifications:ro
     depends_on:
+      notifications-init:
+        condition: service_completed_successfully
       mongo:
         condition: service_started
       rabbitmq:
@@ -302,6 +328,8 @@ services:
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - EUREKA_INSTANCE_HOSTNAME=ms7-notifications
+      - SPRING_CONFIG_IMPORT=configtree:/run/notifications/
+      - NOTIFICATIONS_MS8=http://ms8-utilisateurs:8090
       - EUREKA_INSTANCE_PREFERIPADDRESS=false
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - MAIL_USERNAME=${MAIL_USERNAME:-}
@@ -331,6 +359,7 @@ services:
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
 volumes:
+  notifications_key:
   ms1_photos:
   pgdata:
   mysqldata:

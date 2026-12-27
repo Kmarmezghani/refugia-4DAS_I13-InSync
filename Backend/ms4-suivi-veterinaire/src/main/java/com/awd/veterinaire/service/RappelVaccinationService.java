@@ -31,7 +31,8 @@ public class RappelVaccinationService {
                     && !vaccination.isRappelPublie()) {
                 vaccination.marquerRappelPublie();
                 events.publishEvent(new RappelVaccination(vaccination.getDossier().getAnimalId(),
-                        vaccination.getVaccin(), vaccination.getDateRappel()));
+                        vaccination.getVaccin(), vaccination.getDateRappel(), vaccination.getResponsableId(),
+                        vaccination.getId()));
             }
         }
     }

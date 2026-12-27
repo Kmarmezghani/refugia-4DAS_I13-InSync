@@ -144,7 +144,7 @@ class AnimalApiTest {
                 .andExpect(jsonPath("$.status").value(409));
     }
 
-    // ---------- photos par adresse web ----------
+
 
     @Test
     void uneSixiemePhotoRenvoie409() throws Exception {

@@ -10,6 +10,7 @@ import com.awd.animaux.repository.AnimalRepository;
 import com.awd.animaux.repository.AnimalSpecifications;
 import com.awd.animaux.repository.HistoriqueStatutRepository;
 import com.awd.animaux.repository.PhotoRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -37,15 +38,19 @@ public class AnimalService {
     private final HistoriqueStatutRepository historiqueRepository;
     private final ApplicationEventPublisher events;
     private final StockagePhotos stockage;
+    /** Adresse du refuge prévenue par e-mail (MS7) ; vide = notification interne seulement. */
+    private final String emailPersonnel;
 
     public AnimalService(AnimalRepository animalRepository, PhotoRepository photoRepository,
                          HistoriqueStatutRepository historiqueRepository, ApplicationEventPublisher events,
-                         StockagePhotos stockage) {
+                         StockagePhotos stockage,
+                         @Value("${refugia.notifications.email-personnel:}") String emailPersonnel) {
         this.animalRepository = animalRepository;
         this.photoRepository = photoRepository;
         this.historiqueRepository = historiqueRepository;
         this.events = events;
         this.stockage = stockage;
+        this.emailPersonnel = emailPersonnel;
     }
 
     // ---------- lecture ----------
@@ -84,7 +89,7 @@ public class AnimalService {
         Animal animal = Animal.nouveau(r.nom(), r.espece(), r.sexe(), r.taille(), r.dateArrivee());
         appliquer(animal, r);
         animal = animalRepository.save(animal);
-        events.publishEvent(Evenements.animalCree(animal));
+        events.publishEvent(Evenements.animalCree(animal, emailPersonnel));
         return AnimalMapper.toResponse(animal);
     }
 
@@ -100,7 +105,7 @@ public class AnimalService {
         String origine = (r.origine() == null || r.origine().isBlank()) ? "PERSONNEL" : r.origine().trim().toUpperCase();
         HistoriqueStatut ligne = animal.changerStatut(r.nouveauStatut(), origine, r.motif());
         animalRepository.flush(); // écrit la ligne d'historique avant le commit (id disponible)
-        events.publishEvent(Evenements.statutModifie(animal, ligne));
+        events.publishEvent(Evenements.statutModifie(animal, ligne, emailPersonnel));
         return AnimalMapper.toResponse(animal);
     }
 

@@ -12,11 +12,13 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "consultation")
+@SQLRestriction("id not in (select a.soin_id from annulation_soin a where a.type_soin = 'consultations')")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Consultation {
@@ -48,6 +50,11 @@ public class Consultation {
     public Consultation(DossierMedical dossier, LocalDate dateConsultation, String motif,
             String diagnostic, Double poids, Double temperature, String remarques) {
         this.dossier = dossier;
+        corriger(dateConsultation, motif, diagnostic, poids, temperature, remarques);
+    }
+
+    public void corriger(LocalDate dateConsultation, String motif, String diagnostic,
+            Double poids, Double temperature, String remarques) {
         this.dateConsultation = dateConsultation;
         this.motif = motif;
         this.diagnostic = diagnostic;

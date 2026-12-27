@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authorization.AuthorizationDecision;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -23,6 +27,9 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    @Value("${notifications.service-key:}")
+    private String cleCourriel;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
@@ -31,6 +38,12 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/actuator/health/**", "/actuator/info", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/utilisateurs/inscription").permitAll()
+                        .requestMatchers("/internal/ms4/preference-email").access((identite, contexte) -> {
+                            String cle = contexte.getRequest().getHeader("X-MS4-Mail-Key");
+                            return new AuthorizationDecision(cleCourriel.length() >= 32 && cle != null
+                                    && MessageDigest.isEqual(cleCourriel.getBytes(StandardCharsets.UTF_8),
+                                            cle.getBytes(StandardCharsets.UTF_8)));
+                        })
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesKeycloak())));

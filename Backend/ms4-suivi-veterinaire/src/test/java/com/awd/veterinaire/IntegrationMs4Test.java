@@ -45,6 +45,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -158,6 +159,109 @@ class IntegrationMs4Test {
         assertThat(messages.get(1).get("data")).isEqualTo(mapper.readTree("""
                 {"animalId":42,"vaccin":"Rage","dateRappel":"%s"}
                 """.formatted(jour.plusDays(7))));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chaqueSoinConserveLeCompteQuiLaEnregistre() throws Exception {
+        var jour = LocalDate.now();
+        var dossier = dossiers.save(new DossierMedical(73L, "VET-0073", jour));
+        for (String compte : List.of("veto-test", "autre")) {
+            when(decoder.decode(compte)).thenReturn(Jwt.withTokenValue(compte).header("alg", "RS256")
+                    .subject(compte).claim("realm_access", Map.of("roles", List.of("PERSONNEL")))
+                    .claim("groups", List.of("/veterinaire")).build());
+            mvc.perform(post("/api/vet/consultations").header("Authorization", "Bearer " + compte)
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"dossierId":%d,"dateConsultation":"%s","motif":"Test"}
+                        """.formatted(dossier.getId(), jour))).andExpect(status().isCreated());
+            mvc.perform(post("/api/vet/vaccinations").header("Authorization", "Bearer " + compte)
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"dossierId":%d,"vaccin":"Test","dateVaccination":"%s","dateRappel":"%s"}
+                        """.formatted(dossier.getId(), jour, jour.plusDays(1)))).andExpect(status().isCreated());
+        }
+        rappels.verifierRappels();
+        for (String type : List.of("consultation.enregistree", "vaccination.rappel")) {
+            var messages = jdbc.queryForList("select enveloppe from evenement_veterinaire where event_type=? order by id",
+                    String.class, type);
+            assertThat(messages.stream().filter(s -> s.contains("veto-test")).count()).isEqualTo(1);
+            assertThat(messages.stream().filter(s -> s.contains("autre")).count()).isEqualTo(1);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"consultations,consultation", "vaccinations,vaccination", "treatments,traitement"})
+    @org.springframework.transaction.annotation.Transactional
+    void corrigePuisAnnuleUnSoinAvecUneTrace(String type, String table) throws Exception {
+        var jour = LocalDate.now().minusDays(1);
+        var dossier = dossiers.save(new DossierMedical(79L, "VET-0079", jour));
+        for (String role : List.of("ADMIN", "PERSONNEL")) {
+            when(decoder.decode(role)).thenReturn(Jwt.withTokenValue(role).header("alg", "RS256")
+                    .subject("compte-" + role).claim("realm_access", Map.of("roles", List.of(role)))
+                    .claim("groups", List.of("veterinaire")).build());
+        }
+        String chemin = "/api/vet/" + type;
+        String personnel = "Bearer PERSONNEL";
+        String admin = "Bearer ADMIN";
+        String details = switch (type) {
+            case "consultations" -> """
+                    "dateConsultation":"%s","motif":"Contrôle"
+                    """.formatted(jour);
+            case "vaccinations" -> """
+                    "dateVaccination":"%s","dateRappel":"%s","vaccin":"Contrôle"
+                    """.formatted(jour, jour.plusDays(2));
+            default -> """
+                    "dateDebut":"%s","medicament":"Contrôle","posologie":"Test"
+                    """.formatted(jour);
+        };
+        var reponse = mvc.perform(post(chemin).header("Authorization", personnel).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"dossierId\":" + dossier.getId() + "," + details + "}"))
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        long id = mapper.readTree(reponse.getContentAsString()).get("id").asLong();
+        String entree = chemin + "/" + id;
+        String correction = "{" + details.replace("Contrôle", "Corrigé") + "}";
+        var modifier = type.equals("vaccinations") ? patch(entree) : put(entree);
+        mvc.perform(modifier.header("Authorization", personnel).contentType(MediaType.APPLICATION_JSON)
+                .content(correction)).andExpect(status().isOk());
+        String annulation = entree + "/annulation";
+        mvc.perform(post(annulation).header("Authorization", personnel).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motif\":\"Doublon\"}")).andExpect(status().isForbidden());
+        mvc.perform(post(annulation).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motif\":\"   \"}")).andExpect(status().isBadRequest());
+
+        if (type.equals("vaccinations")) {
+            rappels.verifierRappels();
+            assertThat(jdbc.queryForObject("select count(*) from rappel_en_attente where vaccination_id = ?",
+                    Integer.class, id)).isOne();
+        }
+
+        mvc.perform(post(annulation).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motif\":\"Doublon\"}")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/vet/records/" + dossier.getId() + "/" + type).header("Authorization", personnel))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(post(annulation).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motif\":\"Doublon\"}")).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from " + table + " where id = ?", Integer.class, id)).isOne();
+        assertThat(jdbc.queryForObject("""
+                select motif from annulation_soin where type_soin = ? and soin_id = ? and auteur = ?
+                """, String.class, type, id, "compte-ADMIN")).isEqualTo("Doublon");
+        String historique = "/api/vet/records/" + dossier.getId() + "/annulations";
+        mvc.perform(get(historique).header("Authorization", personnel)).andExpect(status().isForbidden());
+        mvc.perform(get(historique).header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].type").value(type))
+                .andExpect(jsonPath("$[0].soinId").value(id))
+                .andExpect(jsonPath("$[0].libelle").value("Corrigé"))
+                .andExpect(jsonPath("$[0].motif").value("Doublon"))
+                .andExpect(jsonPath("$[0].auteur").value("compte-ADMIN"))
+                .andExpect(jsonPath("$[0].annuleLe").isString());
+        var autreDossier = dossiers.save(new DossierMedical(80L, "VET-0080", jour));
+        mvc.perform(get("/api/vet/records/" + autreDossier.getId() + "/annulations").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        if (type.equals("vaccinations")) {
+            rappels.verifierRappels();
+            assertThat(jdbc.queryForObject("select count(*) from rappel_en_attente where vaccination_id = ?",
+                    Integer.class, id)).isZero();
+        }
     }
 
     private int nombreEnAttente() {
