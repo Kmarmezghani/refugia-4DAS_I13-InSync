@@ -78,7 +78,10 @@ export default function Layout() {
                             ))}
                             {groupes.map((groupe) => (
                                 <details key={groupe.titre} className="gestion" open={groupeOuvert === groupe.titre}
-                                         onToggle={(e) => setGroupeOuvert((actuel) => (e.currentTarget.open ? groupe.titre : actuel === groupe.titre ? '' : actuel))}>
+                                                                                  onToggle={(e) => {
+                                             const estOuvert = e.currentTarget.open   // à lire tout de suite : React le vide ensuite
+                                             setGroupeOuvert((actuel) => (estOuvert ? groupe.titre : actuel === groupe.titre ? '' : actuel))
+                                         }}>
                                     <summary className={groupe.liens.some((lien) => pathname.startsWith(lien.vers)) ? 'active' : ''}>{groupe.titre}</summary>
                                     <div className="gestion-liste">
                                         {groupe.liens.map((lien) => (
