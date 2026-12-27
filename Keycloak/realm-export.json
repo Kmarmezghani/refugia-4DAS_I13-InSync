@@ -439,7 +439,11 @@
       "gateway": []
     }
   },
-  "groups": [],
+  "groups": [
+    {
+      "name": "veterinaire"
+    }
+  ],
   "defaultRole": {
     "id": "4334b9d5-86a7-4e1f-8667-7dfc676ea98a",
     "name": "default-roles-refugiakeycloack",
@@ -785,6 +789,16 @@
       "nodeReRegistrationTimeout": -1,
       "protocolMappers": [
         {
+          "name": "groupes-ms4",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "access.token.claim": "true"
+          }
+        },
+        {
           "id": "dc198974-6ada-4962-972f-78e6231d4279",
           "name": "Client IP Address",
           "protocol": "openid-connect",
@@ -1110,6 +1124,18 @@
         "organization",
         "offline_access",
         "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groupes-ms4",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "access.token.claim": "true"
+          }
+        }
       ]
     }
   ],

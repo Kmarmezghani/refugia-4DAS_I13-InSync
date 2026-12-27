@@ -13,6 +13,7 @@ public class VaccinationMapper {
         return new VaccinationResponse(
                 vaccination.getId(),
                 vaccination.getDossier().getId(),
+                vaccination.getDossier().getAnimalId(),
                 vaccination.getVaccin(),
                 vaccination.getDateVaccination(),
                 vaccination.getDateRappel(),

@@ -14,6 +14,7 @@ import Statistiques from './pages/ms1-animaux/Statistiques.jsx'
 import MesDemandes from './pages/ms2-adoptions/MesDemandes.jsx'
 import MonProfil from './pages/ms2-adoptions/MonProfil.jsx'
 import GestionDemandes from './pages/ms2-adoptions/GestionDemandes.jsx'
+import SuiviVeterinaire from './pages/ms4-veterinaire/SuiviVeterinaire.jsx'
 import MesNotifications from './pages/ms7-notifications/MesNotifications.jsx'
 import Inscription from './pages/ms8-utilisateurs/Inscription.jsx'
 import MonCompte from './pages/ms8-utilisateurs/MonCompte.jsx'
@@ -61,8 +62,9 @@ export default function App() {
                 <Route path="/mon-compte" element={<Protege><MonCompte /></Protege>} />
                 <Route path="/gestion/utilisateurs" element={<Protege role="PERSONNEL"><GestionUtilisateurs /></Protege>} />
 
-                {/* Pages des autres services : remplacer <PageAFaire /> par la vraie page */}
-                <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><PageAFaire titre="Suivi vétérinaire" service="MS4" dossier="ms4-veterinaire" /></Protege>} />
+                {/* MS4 Suivi vétérinaire */}
+                <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><SuiviVeterinaire /></Protege>} />
+
                 {/* MS5 Dons et parrainages */}
                 <Route path="/dons" element={<Protege><Dons /></Protege>} />
                 <Route path="/gestion/dons" element={<Protege role="PERSONNEL"><GestionDons /></Protege>} />

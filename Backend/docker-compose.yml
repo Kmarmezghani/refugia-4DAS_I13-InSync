@@ -1,6 +1,4 @@
-# Refugia - compose commun a l'equipe : Eureka, Gateway, Keycloak, RabbitMQ, PostgreSQL (une seule image),
-# MS6 (visites), MS7 (notifications + MongoDB) et MS8 (utilisateurs) ; MS1 (animaux) sera ajoute par son proprietaire (Dockerfile + service
-# sur le modele de ms6-visites, base animal_db deja creee par postgres/init-bases.sql)
+# Refugia - Eureka, Gateway, Keycloak, bases, RabbitMQ et microservices MS1 a MS8
 # Chaque equipier ajoute ici son microservice sur le modele de ms6-visites, et sa base dans postgres/init-bases.sql
 # Lancer (depuis le dossier Backend) : docker compose up --build
 # MS8 a besoin du secret du client "ms8-utilisateurs" (Keycloak > Clients > ms8-utilisateurs > Credentials) :
@@ -46,6 +44,7 @@ services:
       - keycloak
       - ms1-animaux
       - ms2-adoptions
+      - ms4-suivi-veterinaire
       - ms6-visites
       - ms8-utilisateurs
     environment:
@@ -144,13 +143,13 @@ services:
       - EUREKA_INSTANCE_HOSTNAME=ms1-animaux
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
-  # ---------- MySQL (base de MS2 Demandes d'adoption) ----------
+  # ---------- MySQL (bases distinctes pour MS2, MS3 et MS4) ----------
   mysql:
     image: mysql:8.4
     container_name: mysql-ms2
     restart: unless-stopped
     ports:
-      - "3308:3306"          # 3307 sur le PC pour ne pas gener ton MySQL local (3306)
+      - "3308:3306"          # 3308 sur le PC pour ne pas gener ton MySQL local (3306)
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_PASSWORD:-root}
       - MYSQL_DATABASE=adoptions_db
@@ -189,6 +188,32 @@ services:
       - EUREKA_INSTANCE_HOSTNAME=ms2-adoptions
       - EUREKA_INSTANCE_PREFERIPADDRESS=false
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+
+  # ---------- MS4 Suivi veterinaire ----------
+  ms4-suivi-veterinaire:
+    build: ./ms4-suivi-veterinaire
+    image: ${DOCKERHUB_USER:-local}/ms4-suivi-veterinaire:1.0
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: ${MS4_PROFILES:-eureka}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/veterinaire_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-root}
+      MS4_MS1_BASE_URL: ${MS4_MS1_BASE_URL:-}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: ms4-suivi-veterinaire
+      EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
+      MS4_RAPPELS_CRON: "${MS4_RAPPELS_CRON:-0 0 8 * * *}"
 
   # ---------- MS8 Utilisateurs ----------
   ms8-utilisateurs:

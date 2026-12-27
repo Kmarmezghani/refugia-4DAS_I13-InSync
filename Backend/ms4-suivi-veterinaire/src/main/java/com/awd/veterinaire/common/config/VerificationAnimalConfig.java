@@ -1,15 +1,20 @@
 package com.awd.veterinaire.common.config;
 
+import com.awd.veterinaire.client.AnimalClient;
 import com.awd.veterinaire.service.VerificationAnimal;
+import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import okhttp3.OkHttpClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.util.Set;
 
 @Configuration
@@ -27,26 +32,43 @@ public class VerificationAnimalConfig {
 
     @Bean
     @Profile("!dev")
-    VerificationAnimal verificationAnimalMs1(RestClient.Builder clientBuilder,
-                                             @Value("${ms4.ms1.base-url}") String ms1BaseUrl) {
-        RestClient client = clientBuilder.baseUrl(ms1BaseUrl).build();
+    VerificationAnimal verificationAnimalMs1(AnimalClient client, CircuitBreaker circuitMs1) {
         return animalId -> {
             try {
-                client.get()
-                        .uri("/api/animaux/{id}", animalId)
-                        .retrieve()
-                        .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
-                            if (response.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
-                                throw animalIntrouvable(animalId);
-                            }
-                            throw new RestClientException("MS1 a renvoyé HTTP " + response.getStatusCode().value());
-                        })
-                        .toBodilessEntity();
-            } catch (RestClientException exception) {
+                circuitMs1.executeRunnable(() -> {
+                    AnimalClient.Animal animal = client.lire(animalId);
+                    if (animal == null || !animalId.equals(animal.id())) {
+                        throw new IllegalStateException("Réponse MS1 incohérente");
+                    }
+                });
+            } catch (FeignException.NotFound exception) {
+                throw animalIntrouvable(animalId);
+            } catch (FeignException | CallNotPermittedException | IllegalStateException exception) {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "La vérification des animaux auprès de MS1 est indisponible.", exception);
             }
         };
+    }
+
+    @Bean
+    OkHttpClient clientHttp() {
+        return new OkHttpClient.Builder()
+                .callTimeout(Duration.ofSeconds(2))
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .retryOnConnectionFailure(false)
+                .build();
+    }
+
+    @Bean
+    CircuitBreaker circuitMs1() {
+        return CircuitBreaker.of("ms1-animaux", CircuitBreakerConfig.custom()
+                .slidingWindowSize(10)
+                .minimumNumberOfCalls(5)
+                .failureRateThreshold(50)
+                .waitDurationInOpenState(Duration.ofSeconds(15))
+                .ignoreExceptions(FeignException.NotFound.class)
+                .build());
     }
 
     private ResponseStatusException animalIntrouvable(Long animalId) {

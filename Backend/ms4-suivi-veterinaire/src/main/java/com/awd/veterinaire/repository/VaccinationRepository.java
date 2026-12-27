@@ -4,6 +4,7 @@ import com.awd.veterinaire.entity.StatutVaccination;
 import com.awd.veterinaire.entity.Vaccination;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
@@ -15,8 +16,10 @@ public interface VaccinationRepository extends JpaRepository<Vaccination, Long> 
 
     List<Vaccination> findAllByDossier_IdOrderByDateVaccinationDescIdDesc(Long dossierId);
 
+    @EntityGraph(attributePaths = "dossier")
     List<Vaccination> findAllByDateRappelIsNotNullOrderByDateRappelAscIdAsc();
 
+    @EntityGraph(attributePaths = "dossier")
     List<Vaccination> findAllByDateRappelBeforeOrderByDateRappelAscIdAsc(LocalDate limiteExclusive);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
