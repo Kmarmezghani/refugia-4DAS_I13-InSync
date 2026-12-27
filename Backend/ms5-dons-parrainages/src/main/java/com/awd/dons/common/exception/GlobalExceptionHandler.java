@@ -55,13 +55,19 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Paramètre invalide ou manquant", req);
     }
 
+    /** Resilience4j : service en panne après les essais, ou circuit ouvert → 503 avec un message clair. */
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<ErrorResponse> indisponible(ServiceIndisponibleException ex, HttpServletRequest req) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), req);
+    }
+
     /** Microservice distant éteint (connexion impossible) → 503. */
     @ExceptionHandler(RetryableException.class)
     public ResponseEntity<ErrorResponse> remoteUnreachable(RetryableException ex, HttpServletRequest req) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Microservice distant injoignable", req);
     }
 
-    /** Toute autre erreur Feign (ex. service absent d'Eureka, erreur 500 distante) → 503. */
+    /** Toute autre erreur Feign (ex. erreur 403 distante) → 503. */
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<ErrorResponse> remoteError(FeignException ex, HttpServletRequest req) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Microservice distant indisponible", req);
