@@ -49,6 +49,8 @@ public class DemandeService {
         data.put("clientId", d.getClientId());
         data.put("clientEmail", d.getClientEmail());
         data.put("animalId", d.getAnimalId());
+        data.put("animalNom", d.getAnimalNom());
+        data.put("animalEspece", d.getAnimalEspece());
         return data;
     }
 
@@ -64,6 +66,8 @@ public class DemandeService {
         demande.setAnimalId(request.animalId());
         demande.setClientId(clientId);
         demande.setClientEmail(clientEmail);
+        demande.setAnimalNom(animal.nom());
+        demande.setAnimalEspece(animal.espece());
         demande = repository.save(demande);
         eventPublisher.publier("demande.creee", "DemandeAdoptionCréée", donnees(demande));
         return mapper.toResponse(demande);

@@ -9,12 +9,14 @@ import com.awd.notifications.entity.StatutNotification;
 import com.awd.notifications.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -28,6 +30,8 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final EmailService emailService;
+    @Value("${MAIL_PERSONNEL:}")
+    private String adressePersonnel;
     private final CourrielVeterinaire courrielVeterinaire;
 
     /** Crée et enregistre les notifications d'un événement. Retourne celles qui sont nouvelles. */
@@ -67,49 +71,37 @@ public class NotificationService {
         switch (cle) {
             // ----- MS1 Animaux : notification interne au personnel + e-mail à la boîte du refuge -----
             case "animal.cree" -> {
-                l.add(personnel(e, "Nouvel animal enregistré",
-                        "Nouvel animal : " + s(d, "nom") + " (" + s(d, "espece") + ")."));
-                emailPersonnel(l, e, d, "Refugia : nouvel animal au refuge (" + s(d, "nom") + ")",
-                        "Bonjour,\n\nUn nouvel animal vient d'être enregistré au refuge :\n"
-                                + "- Nom : " + s(d, "nom") + "\n"
-                                + "- Espèce : " + s(d, "espece") + "\n"
-                                + "- Statut : " + s(d, "statut") + "\n"
-                                + "- Numéro : " + s(d, "animalId") + "\n\n"
-                                + "L'équipe Refugia");
+                String message = "Nouvel animal : " + s(d, "nom") + " (" + s(d, "espece") + ").";
+                l.add(personnel(e, "Nouvel animal enregistré", message));
+                emailPersonnel(l, e, "Nouvel animal enregistré", message);
             }
 
             case "animal.statut.modifie" -> {
-                l.add(personnel(e, "Changement de statut d'un animal",
-                        nomOuNumero(d) + " : " + s(d, "ancienStatut") + " -> " + s(d, "nouveauStatut") + "."));
-                emailPersonnel(l, e, d, "Refugia : " + nomOuNumero(d) + " est passé à " + s(d, "nouveauStatut"),
-                        "Bonjour,\n\nLe statut d'un animal du refuge a changé :\n"
-                                + "- Animal : " + nomOuNumero(d) + " (n°" + s(d, "animalId") + ")\n"
-                                + "- Ancien statut : " + s(d, "ancienStatut") + "\n"
-                                + "- Nouveau statut : " + s(d, "nouveauStatut") + "\n"
-                                + "- Origine : " + s(d, "origine") + "\n\n"
-                                + "L'équipe Refugia");
+                String message = "Animal n°" + s(d, "animalId") + " : " + s(d, "ancienStatut") + " -> " + s(d, "nouveauStatut") + ".";
+                l.add(personnel(e, "Changement de statut d'un animal", message));
+                emailPersonnel(l, e, "Changement de statut d'un animal", message);
             }
 
             case "demande.creee" -> l.add(email(e, s(d, "clientId"), opt(d, "clientEmail"),
                     "Demande d'adoption reçue",
-                    "Votre demande d'adoption pour l'animal n°" + s(d, "animalId") + " a bien été reçue."));
+                    "Votre demande d'adoption pour " + animal(d) + " a bien été reçue."));
 
             case "demande.acceptee" -> l.add(email(e, s(d, "clientId"), opt(d, "clientEmail"),
                     "Demande d'adoption acceptée",
-                    "Bonne nouvelle : votre demande pour l'animal n°" + s(d, "animalId") + " a été acceptée."));
+                    "Bonne nouvelle : votre demande pour " + animal(d) + " a été acceptée."));
 
             case "demande.refusee" -> l.add(email(e, s(d, "clientId"), opt(d, "clientEmail"),
                     "Demande d'adoption refusée",
-                    "Votre demande pour l'animal n°" + s(d, "animalId") + " a été refusée. Motif : " + s(d, "motifRefus") + "."));
+                    "Votre demande pour " + animal(d) + " a été refusée. Motif : " + s(d, "motifRefus") + "."));
 
             case "adoption.finalisee" -> l.add(email(e, s(d, "clientId"), opt(d, "clientEmail"),
                     "Félicitations pour votre adoption !",
-                    "L'adoption de l'animal n°" + s(d, "animalId") + " est finalisée. Merci pour votre geste."));
+                    "L'adoption " + deAnimal(d) + " est finalisée. Merci pour votre geste."));
 
             case "placement.cree" -> {
                 l.add(email(e, s(d, "familleId"), opt(d, "familleEmail"),
                         "Placement d'un animal",
-                        "L'animal n°" + s(d, "animalId") + " vous est confié du " + s(d, "dateDebut")
+                        majuscule(animal(d)) + " vous est confié du " + s(d, "dateDebut")
                                 + " au " + s(d, "dateFinPrevue") + "."));
                 l.add(personnel(e, "Placement créé",
                         "Animal n°" + s(d, "animalId") + " placé chez la famille n°" + s(d, "familleId") + "."));
@@ -118,7 +110,7 @@ public class NotificationService {
             case "placement.termine" -> {
                 l.add(email(e, s(d, "familleId"), opt(d, "familleEmail"),
                         "Fin de placement",
-                        "Le placement de l'animal n°" + s(d, "animalId") + " est terminé. Motif : " + s(d, "motif") + "."));
+                        "Le placement " + deAnimal(d) + " est terminé. Motif : " + s(d, "motif") + "."));
                 l.add(personnel(e, "Placement terminé",
                         "Animal n°" + s(d, "animalId") + " : fin de placement (" + s(d, "motif") + ")."));
             }
@@ -135,19 +127,19 @@ public class NotificationService {
 
             case "parrainage.cree" -> l.add(email(e, s(d, "donateurId"), opt(d, "donateurEmail"),
                     "Parrainage confirmé",
-                    "Merci de parrainer l'animal n°" + s(d, "animalId") + " (" + s(d, "montantMensuel") + " par mois)."));
+                    "Merci de parrainer " + animal(d) + " (" + s(d, "montantMensuel") + " par mois)."));
 
             case "parrainage.termine" -> l.add(email(e, s(d, "donateurId"), opt(d, "donateurEmail"),
                     "Fin de parrainage",
-                    "Votre parrainage de l'animal n°" + s(d, "animalId") + " est terminé. Motif : " + s(d, "motif") + "."));
+                    "Votre parrainage " + deAnimal(d) + " est terminé. Motif : " + s(d, "motif") + "."));
 
             case "visite.creee" -> l.add(email(e, s(d, "visiteurId"), opt(d, "visiteurEmail"),
                     "Visite confirmée",
-                    "Votre visite de l'animal n°" + s(d, "animalId") + " est confirmée pour le " + s(d, "date") + "."));
+                    "Votre visite " + deAnimal(d) + " est confirmée pour le " + s(d, "date") + "."));
 
             case "visite.annulee" -> l.add(email(e, s(d, "visiteurId"), opt(d, "visiteurEmail"),
                     "Visite annulée",
-                    "Votre visite de l'animal n°" + s(d, "animalId") + " a été annulée. Motif : " + s(d, "motif") + "."));
+                    "Votre visite " + deAnimal(d) + " a été annulée. Motif : " + s(d, "motif") + "."));
 
             case "evenement.annule" -> {
                 Object ids = d.get("participantIds");
@@ -217,6 +209,13 @@ public class NotificationService {
 
     // ----- outils -----
 
+    /** Envoie aussi un e-mail au refuge, si MAIL_PERSONNEL est rempli. */
+    private void emailPersonnel(List<Notification> l, EventEnvelope e, String titre, String message) {
+        if (adressePersonnel != null && !adressePersonnel.isBlank()) {
+            l.add(email(e, "PERSONNEL", adressePersonnel, titre, message));
+        }
+    }
+
     private Notification personnel(EventEnvelope e, String titre, String message) {
         Notification n = base(e, Canal.INTERNE, titre, message);
         n.setRole("PERSONNEL");
@@ -259,6 +258,28 @@ public class NotificationService {
                 .statut(StatutNotification.EN_ATTENTE)
                 .dateCreation(LocalDateTime.now())
                 .build();
+    }
+
+    /** "Loki (chien)" si l'événement contient le nom de l'animal, sinon "l'animal n°2". */
+    private String animal(Map<String, Object> d) {
+        String nom = opt(d, "animalNom");
+        if (nom == null) {
+            return "l'animal n°" + s(d, "animalId");
+        }
+        String espece = opt(d, "animalEspece");
+        return majuscule(nom.trim())
+                + (espece == null || "AUTRE".equals(espece) ? "" : " (" + espece.toLowerCase(Locale.FRENCH) + ")");
+    }
+
+    /** Comme animal(), avec "de" ou "d'" devant : "de Loki (chien)", "d'Oscar (chat)". */
+    private String deAnimal(Map<String, Object> d) {
+        String texte = animal(d);
+        boolean voyelle = opt(d, "animalNom") != null && "AEIOUYÉÈÊÀÂÎÔ".indexOf(texte.charAt(0)) >= 0;
+        return (voyelle ? "d'" : "de ") + texte;
+    }
+
+    private String majuscule(String texte) {
+        return texte.substring(0, 1).toUpperCase(Locale.FRENCH) + texte.substring(1);
     }
 
     private String s(Map<String, Object> d, String cle) {
