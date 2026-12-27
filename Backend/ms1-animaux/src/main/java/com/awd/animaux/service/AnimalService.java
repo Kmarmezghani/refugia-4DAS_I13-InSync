@@ -15,11 +15,15 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalDouble;
 
 @Service
@@ -32,13 +36,16 @@ public class AnimalService {
     private final PhotoRepository photoRepository;
     private final HistoriqueStatutRepository historiqueRepository;
     private final ApplicationEventPublisher events;
+    private final StockagePhotos stockage;
 
     public AnimalService(AnimalRepository animalRepository, PhotoRepository photoRepository,
-                         HistoriqueStatutRepository historiqueRepository, ApplicationEventPublisher events) {
+                         HistoriqueStatutRepository historiqueRepository, ApplicationEventPublisher events,
+                         StockagePhotos stockage) {
         this.animalRepository = animalRepository;
         this.photoRepository = photoRepository;
         this.historiqueRepository = historiqueRepository;
         this.events = events;
+        this.stockage = stockage;
     }
 
     // ---------- lecture ----------
@@ -103,7 +110,12 @@ public class AnimalService {
             throw new ConflitMetierException(
                     "La fiche a déjà changé de statut : elle ne peut plus être supprimée");
         }
+        List<String> fichiers = animal.getPhotos().stream()
+                .map(p -> StockagePhotos.nomDepuisUrl(p.getUrl()))
+                .filter(Objects::nonNull)
+                .toList();
         animalRepository.delete(animal);
+        apresCommit(() -> fichiers.forEach(stockage::supprimer));
     }
 
     public PhotoResponse ajouterPhoto(Long id, PhotoRequest r) {
@@ -113,12 +125,33 @@ public class AnimalService {
         return AnimalMapper.toResponse(photo);
     }
 
+    /** POST /photos/fichier : vérifie la limite avant d'écrire le fichier, et l'efface si l'ajout échoue. */
+    public PhotoResponse ajouterPhotoFichier(Long id, MultipartFile fichier, boolean principale) {
+        Animal animal = trouver(id);
+        if (animal.getPhotos().size() >= Animal.MAX_PHOTOS) {
+            throw new ConflitMetierException("Un animal a au maximum " + Animal.MAX_PHOTOS + " photos");
+        }
+        String nom = stockage.enregistrer(fichier);
+        try {
+            Photo photo = animal.ajouterPhoto(StockagePhotos.URL_PREFIXE + nom, principale);
+            animalRepository.flush();
+            return AnimalMapper.toResponse(photo);
+        } catch (RuntimeException e) {
+            stockage.supprimer(nom);
+            throw e;
+        }
+    }
+
     public void retirerPhoto(Long id, Long photoId) {
         Animal animal = trouver(id);
         Photo photo = photoRepository.findByIdAndAnimalId(photoId, id)
                 .orElseThrow(() -> new RessourceIntrouvableException(
                         "Photo " + photoId + " introuvable pour l'animal " + id));
+        String fichier = StockagePhotos.nomDepuisUrl(photo.getUrl());
         animal.retirerPhoto(photo);
+        if (fichier != null) {
+            apresCommit(() -> stockage.supprimer(fichier));
+        }
     }
 
     /** PUT /fiche : modifie la fiche de présentation (description, énergie, ententes, besoins particuliers). */
@@ -175,5 +208,19 @@ public class AnimalService {
     private static void appliquer(Animal a, AnimalRequest r) {
         a.modifier(r.nom().trim(), r.espece(), r.race(), r.sexe(), r.dateNaissance(), r.taille(),
                 r.description(), r.niveauEnergie(), r.ententeEnfants(), r.ententeAutresAnimaux(), r.dateArrivee());
+    }
+
+    /** Efface un fichier seulement si la base a bien été modifiée (pas de fichier perdu en cas d'annulation). */
+    private static void apresCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 }

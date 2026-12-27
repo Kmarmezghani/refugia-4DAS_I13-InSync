@@ -88,22 +88,63 @@ function BlocStatut({ animal, apres }) {
 
 // ---------- photos ----------
 
+const TYPES_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp']
+const TAILLE_MAX = 5 * 1024 * 1024
+
 function BlocPhotos({ animal, apres }) {
     const photos = animal.photos ?? []
+    const [mode, setMode] = useState('pc')          // 'pc' : depuis l'ordinateur ; 'url' : adresse web
+    const [fichier, setFichier] = useState(null)
+    const [apercu, setApercu] = useState('')
     const [url, setUrl] = useState('')
     const [principale, setPrincipale] = useState(false)
     const [envoi, setEnvoi] = useState(false)
     const [retour, setRetour] = useState(null)
+    const [cleChamp, setCleChamp] = useState(0)     // pour vider le champ fichier après l'envoi
     const complet = photos.length >= MAX_PHOTOS
+
+    // Aperçu de l'image choisie, libéré quand on en choisit une autre.
+    useEffect(() => {
+        if (!fichier) { setApercu(''); return undefined }
+        const adresse = URL.createObjectURL(fichier)
+        setApercu(adresse)
+        return () => URL.revokeObjectURL(adresse)
+    }, [fichier])
+
+    function choisir(e) {
+        setRetour(null)
+        const f = e.target.files?.[0] ?? null
+        if (f && !TYPES_ACCEPTES.includes(f.type)) {
+            setRetour({ type: 'erreur', texte: 'Format refusé : choisissez une image JPEG, PNG ou WebP.' })
+            setFichier(null)
+            return
+        }
+        if (f && f.size > TAILLE_MAX) {
+            setRetour({ type: 'erreur', texte: 'La photo dépasse 5 Mo.' })
+            setFichier(null)
+            return
+        }
+        setFichier(f)
+    }
 
     async function ajouter(e) {
         e.preventDefault()
         setEnvoi(true)
         setRetour(null)
         try {
-            await api(`/api/animaux/${animal.id}/photos`, { methode: 'POST', corps: { url: url.trim(), principale } })
-            setUrl('')
+            if (mode === 'pc') {
+                const formulaire = new FormData()
+                formulaire.append('fichier', fichier)
+                formulaire.append('principale', principale)
+                await api(`/api/animaux/${animal.id}/photos/fichier`, { methode: 'POST', corps: formulaire })
+                setFichier(null)
+                setCleChamp((c) => c + 1)
+            } else {
+                await api(`/api/animaux/${animal.id}/photos`, { methode: 'POST', corps: { url: url.trim(), principale } })
+                setUrl('')
+            }
             setPrincipale(false)
+            setRetour({ type: 'info', texte: 'Photo ajoutée.' })
             apres()
         } catch (err) {
             setRetour({ type: 'erreur', texte: err.message })
@@ -137,19 +178,44 @@ function BlocPhotos({ animal, apres }) {
                     ))}
                 </ul>
             )}
+
             {complet ? (
                 <p>Le maximum de {MAX_PHOTOS} photos est atteint : retirez-en une pour en ajouter une autre.</p>
             ) : (
-                <form className="formulaire en-ligne" onSubmit={ajouter}>
-                    <label>
-                        Adresse de la photo
-                        <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" required maxLength={500} />
-                    </label>
+                <form className="formulaire" onSubmit={ajouter}>
+                    <fieldset className="choix-mode">
+                        <legend>Ajouter une photo</legend>
+                        <label className="case">
+                            <input type="radio" name="mode" checked={mode === 'pc'} onChange={() => setMode('pc')} />
+                            Depuis mon ordinateur
+                        </label>
+                        <label className="case">
+                            <input type="radio" name="mode" checked={mode === 'url'} onChange={() => setMode('url')} />
+                            Par adresse web
+                        </label>
+                    </fieldset>
+
+                    {mode === 'pc' ? (
+                        <label>
+                            Image (JPEG, PNG ou WebP, 5 Mo maximum)
+                            <input key={cleChamp} type="file" accept={TYPES_ACCEPTES.join(',')} onChange={choisir} required />
+                        </label>
+                    ) : (
+                        <label>
+                            Adresse de la photo
+                            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" required maxLength={500} />
+                        </label>
+                    )}
+
+                    {mode === 'pc' && apercu && <img className="apercu" src={apercu} alt="Aperçu de la photo choisie" />}
+
                     <label className="case">
                         <input type="checkbox" checked={principale} onChange={(e) => setPrincipale(e.target.checked)} />
                         Photo principale
                     </label>
-                    <button className="bouton" disabled={envoi}>{envoi ? 'Ajout…' : 'Ajouter'}</button>
+                    <button className="bouton" disabled={envoi || (mode === 'pc' && !fichier)}>
+                        {envoi ? 'Envoi…' : 'Ajouter la photo'}
+                    </button>
                 </form>
             )}
             {retour && <Message type={retour.type}>{retour.texte}</Message>}

@@ -31,6 +31,8 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/animaux/statistiques").authenticated()
                         .pathMatchers(HttpMethod.GET, "/api/animaux", "/api/animaux/*",
                                 "/api/visites/creneaux", "/api/evenements").permitAll()
+                        // Photos des animaux envoyees depuis le PC (MS1) : une balise <img> n'envoie pas de jeton
+                        .pathMatchers(HttpMethod.GET, "/api/animaux/photos/fichiers/*").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();
