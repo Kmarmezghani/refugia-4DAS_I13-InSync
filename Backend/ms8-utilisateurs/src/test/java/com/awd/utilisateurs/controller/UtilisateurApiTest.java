@@ -16,6 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
+import static org.mockito.Mockito.doThrow;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -195,5 +196,29 @@ class UtilisateurApiTest {
         mvc.perform(get("/api/utilisateurs/999999").with(jeton("kc-perso", "PERSONNEL")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+    @Test
+    void modifierSonProfilMetAussiKeycloakAJour() throws Exception {
+        Long id = enregistrer("kc-moi", "moi@test.tn").getId();
+
+        mvc.perform(put("/api/utilisateurs/" + id).with(jeton("kc-moi", "CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"Ben Henia\",\"prenom\":\"Youssef\",\"email\":\"moi@test.tn\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.prenom").value("Youssef"));
+
+        verify(keycloak).mettreAJourCompte("kc-moi", "moi@test.tn", "Youssef", "Ben Henia");
+    }
+
+    @Test
+    void siKeycloakEstIndisponibleLeProfilNEstPasModifie() throws Exception {
+        Long id = enregistrer("kc-moi", "moi@test.tn").getId();
+        doThrow(new KeycloakIndisponibleException("Keycloak indisponible", null))
+                .when(keycloak).mettreAJourCompte(anyString(), anyString(), anyString(), anyString());
+
+        mvc.perform(put("/api/utilisateurs/" + id).with(jeton("kc-moi", "CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"Autre\",\"prenom\":\"Nom\",\"email\":\"moi@test.tn\"}"))
+                .andExpect(status().isServiceUnavailable());
     }
 }

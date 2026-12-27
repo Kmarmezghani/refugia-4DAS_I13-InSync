@@ -31,11 +31,14 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final ActionAdministrationRepository actionRepository;
+    private final KeycloakService keycloakService;
 
     public UtilisateurService(UtilisateurRepository utilisateurRepository,
-                              ActionAdministrationRepository actionRepository) {
+                              ActionAdministrationRepository actionRepository,
+                              KeycloakService keycloakService) {
         this.utilisateurRepository = utilisateurRepository;
         this.actionRepository = actionRepository;
+        this.keycloakService = keycloakService;
     }
 
     // ---------- lecture ----------
@@ -100,7 +103,11 @@ public class UtilisateurService {
         return UtilisateurMapper.toResponse(utilisateurRepository.save(u));
     }
 
-    /** PUT : modifie le profil ; 409 si le nouvel e-mail appartient à quelqu'un d'autre. */
+    /**
+     * PUT : modifie le profil ; 409 si le nouvel e-mail appartient à quelqu'un d'autre.
+     * Le compte Keycloak est mis à jour aussi (nom affiché, e-mail de connexion).
+     * Si Keycloak refuse ou ne répond pas, l'exception annule la modification dans MS8.
+     */
     public UtilisateurResponse modifierProfil(Long id, ProfilRequest r) {
         Utilisateur u = trouver(id);
         String email = r.email().trim().toLowerCase();
@@ -111,6 +118,9 @@ public class UtilisateurService {
                 });
         u.modifierProfil(r.nom().trim(), r.prenom().trim(), email, r.telephone(),
                 UtilisateurMapper.toEntity(r.adresse()));
+        if (u.getKeycloakId() != null) {
+            keycloakService.mettreAJourCompte(u.getKeycloakId(), u.getEmail(), u.getPrenom(), u.getNom());
+        }
         return UtilisateurMapper.toResponse(u);
     }
 
@@ -127,9 +137,21 @@ public class UtilisateurService {
         return UtilisateurMapper.toResponse(u);
     }
 
+    /**
+     * PATCH /type : change le type dans MS8 et le rôle dans Keycloak.
+     * Keycloak est appelé en dernier : s'il échoue, l'exception annule aussi le changement dans MS8.
+     */
     public UtilisateurResponse changerType(Long id, ChangementTypeRequest r) {
         Utilisateur u = trouver(id);
-        u.changerType(r.nouveauType(), r.motif(), auteurConnecte());
+        String auteur = auteurConnecte();
+        if (auteur.equals(u.getKeycloakId())) {
+            throw new ConflitMetierException("Vous ne pouvez pas changer le type de votre propre compte");
+        }
+        u.changerType(r.nouveauType(), r.motif(), auteur);
+        utilisateurRepository.flush();
+        if (u.getKeycloakId() != null) {
+            keycloakService.appliquerRole(u.getKeycloakId(), roleKeycloak(r.nouveauType()));
+        }
         return UtilisateurMapper.toResponse(u);
     }
 
@@ -145,6 +167,15 @@ public class UtilisateurService {
     }
 
     // ---------- utilitaires ----------
+
+    /** Rôle Keycloak qui correspond au type ; null = simple client. */
+    private static String roleKeycloak(TypeUtilisateur type) {
+        return switch (type) {
+            case PERSONNEL -> "PERSONNEL";
+            case ADMIN -> "ADMIN";
+            default -> null;
+        };
+    }
 
     private Utilisateur trouver(Long id) {
         return utilisateurRepository.findById(id)
