@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:veterinaire_vaccination_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:veterinaire_vaccination_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE")
 @AutoConfigureMockMvc
 @WithMockUser(authorities = {"ROLE_PERSONNEL", "GROUPE_VETERINAIRE"})
 @ActiveProfiles({"test", "dev"})

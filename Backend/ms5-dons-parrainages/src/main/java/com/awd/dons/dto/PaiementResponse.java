@@ -7,9 +7,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record PaiementResponse(
-        Long id,
-        Long donId,
-        Long parrainageId,
+        String id,
+        String donId,
+        String parrainageId,
         BigDecimal montant,
         LocalDateTime datePaiement,
         ModePaiement modePaiement,

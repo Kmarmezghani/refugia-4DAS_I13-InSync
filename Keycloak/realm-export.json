@@ -439,7 +439,11 @@
       "gateway": []
     }
   },
-  "groups": [],
+  "groups": [
+    {
+      "name": "veterinaire"
+    }
+  ],
   "defaultRole": {
     "id": "4334b9d5-86a7-4e1f-8667-7dfc676ea98a",
     "name": "default-roles-refugiakeycloack",
@@ -552,6 +556,46 @@
     ]
   },
   "clients": [
+    {
+      "clientId": "refugia-frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3000/*",
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groupes-ms4",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
     {
       "id": "70c32fcc-3fc6-4a48-b0cd-29cc8a6f91ae",
       "clientId": "account",
@@ -784,6 +828,16 @@
       "fullScopeAllowed": true,
       "nodeReRegistrationTimeout": -1,
       "protocolMappers": [
+        {
+          "name": "groupes-ms4",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "access.token.claim": "true"
+          }
+        },
         {
           "id": "dc198974-6ada-4962-972f-78e6231d4279",
           "name": "Client IP Address",

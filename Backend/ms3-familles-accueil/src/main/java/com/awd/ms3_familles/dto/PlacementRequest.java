@@ -1,5 +1,7 @@
 package com.awd.ms3_familles.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
@@ -19,4 +21,11 @@ public record PlacementRequest(
         LocalDate dateFinPrevue,
 
         String notes
-) {}
+
+) {
+    @JsonIgnore
+    @AssertTrue(message = "La date de fin doit être après la date de début")
+    public boolean isDatesValides() {
+        return dateDebut == null || dateFinPrevue == null || !dateFinPrevue.isBefore(dateDebut);
+    }
+}

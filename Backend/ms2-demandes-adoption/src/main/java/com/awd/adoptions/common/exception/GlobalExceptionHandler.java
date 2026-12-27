@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -58,4 +59,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> feignDown(Exception e, HttpServletRequest req) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Service Animaux indisponible", req);
     }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> forbidden(AccessDeniedException e, HttpServletRequest req) {
+        return build(HttpStatus.FORBIDDEN, "Accès refusé : droits insuffisants ou ressource d'un autre utilisateur", req);
+    }
+
 }

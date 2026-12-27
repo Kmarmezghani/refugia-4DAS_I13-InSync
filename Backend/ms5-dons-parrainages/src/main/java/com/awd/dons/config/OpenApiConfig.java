@@ -1,7 +1,15 @@
 package com.awd.dons.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.OAuthFlow;
+import io.swagger.v3.oas.models.security.OAuthFlows;
+import io.swagger.v3.oas.models.security.Scopes;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,11 +18,21 @@ import java.util.List;
 @Configuration
 public class OpenApiConfig {
 
+    @Value("${gateway.url:http://localhost:8085}")
+    private String gatewayUrl;
+
     @Bean
     public OpenAPI openAPI() {
-        return new OpenAPI().servers(List.of(
-                new Server().url("http://localhost:8085").description("Via la Gateway"),
-                new Server().url("http://localhost:8050").description("MS5 en direct")
-        ));
+        return new OpenAPI()
+                .info(new Info().title("MS5 - Dons et parrainages").version("1.0"))
+                .servers(List.of(new Server()
+                        .url(gatewayUrl)
+                        .description("API Gateway")))
+                .components(new Components().addSecuritySchemes("keycloak", new SecurityScheme()
+                        .type(SecurityScheme.Type.OAUTH2)
+                        .flows(new OAuthFlows().password(new OAuthFlow()
+                                .tokenUrl(gatewayUrl + "/realms/RefugiaKeycloack/protocol/openid-connect/token")
+                                .scopes(new Scopes())))))
+                .addSecurityItem(new SecurityRequirement().addList("keycloak"));
     }
 }

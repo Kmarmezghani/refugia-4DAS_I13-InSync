@@ -11,8 +11,7 @@ public final class ParrainageMapper {
     public static ParrainageResponse toResponse(Parrainage p) {
         return new ParrainageResponse(
                 p.getId(),
-                p.getDonateur().getId(),
-                p.getDonateur().getNom(),
+                p.getDonateurId(),
                 p.getAnimalId(),
                 p.getMontantMensuel(),
                 p.getDateDebut(),

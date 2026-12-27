@@ -1,6 +1,12 @@
 package com.awd.adoptions.common.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.security.OAuthFlow;
+import io.swagger.v3.oas.models.security.OAuthFlows;
+import io.swagger.v3.oas.models.security.Scopes;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +27,13 @@ public class OpenApiConfig {
                 .info(new Info().title("MS2 - Demandes d'adoption").version("1.0"))
                 .servers(List.of(new Server()
                         .url(gatewayUrl)
-                        .description("API Gateway")));
+                        .description("API Gateway")))
+                // Bouton "Authorize" : connexion avec nom d'utilisateur et mot de passe
+                .components(new Components().addSecuritySchemes("keycloak", new SecurityScheme()
+                        .type(SecurityScheme.Type.OAUTH2)
+                        .flows(new OAuthFlows().password(new OAuthFlow()
+                                .tokenUrl(gatewayUrl + "/realms/RefugiaKeycloack/protocol/openid-connect/token")
+                                .scopes(new Scopes())))))
+                .addSecurityItem(new SecurityRequirement().addList("keycloak"));
     }
 }

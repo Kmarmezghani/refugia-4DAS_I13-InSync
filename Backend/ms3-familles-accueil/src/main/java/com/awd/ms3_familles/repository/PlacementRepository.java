@@ -14,4 +14,5 @@ public interface PlacementRepository extends JpaRepository<Placement, Long> {
     List<Placement> findByStatut(StatutPlacement statut);
     List<Placement> findByAnimalId(Long animalId);
     Optional<Placement> findByAnimalIdAndStatut(Long animalId, StatutPlacement statut);
+    long countByFamilleIdAndStatut(Long familleId, StatutPlacement statut);
 }

@@ -1,6 +1,6 @@
 # MS4 · Suivi vétérinaire
 
-Service Spring Boot 3.5 pour le suivi vétérinaire de Refugia. L'application utilise Java 17 et PostgreSQL 16. Elle écoute sur le port `8040`.
+Service Spring Boot 3.5 pour le suivi vétérinaire de Refugia. L'application utilise Java 17 et MySQL 8.4. Elle écoute sur le port `8040`.
 
 ## Tests
 
@@ -10,15 +10,15 @@ Depuis ce dossier, avec `JAVA_HOME` pointant vers un JDK 17, lancer la commande 
 .\mvnw.cmd test
 ```
 
-Les tests activent le profil `test`, qui utilise une base H2 en mémoire en mode PostgreSQL. Ils vérifient le démarrage, Swagger et les parcours des dossiers médicaux, des consultations, des vaccinations et des traitements.
+Les tests activent le profil `test`, qui utilise une base H2 en mémoire en mode MySQL. Ils vérifient le démarrage, Swagger et les parcours des dossiers médicaux, des consultations, des vaccinations et des traitements.
 
 ## Démarrage local
 
-Créer une base PostgreSQL 16 avec un utilisateur autorisé à y créer des tables. MS4 initialise les tables `dossier_medical`, `consultation`, `vaccination`, `traitement` et `evenement_veterinaire` au démarrage. L'URL par défaut est `jdbc:postgresql://localhost:5432/veterinaire_db`. Définir `MS4_DB_URL` si la base utilise une autre URL.
+Créer une base MySQL 8.4 avec un utilisateur autorisé à y créer des tables. MS4 initialise les tables `dossier_medical`, `consultation`, `vaccination`, `traitement` et `evenement_veterinaire` au démarrage. L'URL par défaut est `jdbc:mysql://localhost:3306/veterinaire_db`. Définir `MS4_DB_URL` si la base utilise une autre URL.
 
 ```powershell
-$env:MS4_DB_USER = Read-Host 'Utilisateur PostgreSQL'
-$motDePasse = Read-Host 'Mot de passe PostgreSQL' -AsSecureString
+$env:MS4_DB_USER = Read-Host 'Utilisateur MySQL'
+$motDePasse = Read-Host 'Mot de passe MySQL' -AsSecureString
 $env:MS4_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $motDePasse).Password
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
@@ -27,7 +27,7 @@ $env:MS4_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $motDePasse).Pass
 
 Suivre le [guide Keycloak](../../Keycloak/README.md). Docker Compose lit `Backend/.env` pour MS8 et la messagerie de MS7. Garder ce fichier hors de Git. La valeur de `KEYCLOAK_CLIENT_SECRET` doit correspondre au client `ms8-utilisateurs` du realm local. MS4 vérifie les JWT avec la clé publique du realm et n'utilise aucun secret client.
 
-1. Démarrer Keycloak, Eureka, la Gateway, MS8, RabbitMQ et MS7. Lancer MS4 avec le profil `eureka` ci-dessous, ou `dev,eureka` pour simuler MS1. Le profil `dev` conserve la sécurité et les notifications.
+1. Démarrer Keycloak, Eureka, la Gateway, MySQL, PostgreSQL (MS1 et MS8), RabbitMQ, MS1, MS7 et MS8. Lancer MS4 avec le profil `eureka` ci-dessous. Le profil `dev` simule MS1 et ne permet pas de valider son intégration.
 2. Ouvrir [Swagger via la Gateway](http://localhost:8085/swagger-ui.html). Créer son compte via MS8, puis lui attribuer le rôle de realm `PERSONNEL` dans Keycloak.
 3. Sélectionner **MS4 Suivi veterinaire**, cliquer sur **Authorize** et utiliser son e-mail, son mot de passe, le client `gateway` et le secret local de ce client. Se reconnecter après tout changement de rôle.
 
@@ -41,13 +41,25 @@ Suivre le [guide Keycloak](../../Keycloak/README.md). Docker Compose lit `Backen
 | PERSONNEL membre de `veterinaire` | Autorisé | Autorisé |
 | ADMIN | Autorisé | Autorisé |
 
-MS4 lit `realm_access.roles` et le tableau `groups` du jeton d'accès. Pour habiliter un vétérinaire, créer le groupe racine `veterinaire`, y ajouter le compte PERSONNEL et configurer un mapper Keycloak **Group Membership** dans un client scope appliqué par défaut à `gateway`. Nom du claim : `groups`. Activer l'ajout au jeton d'accès. MS4 accepte `veterinaire` et `/veterinaire`. Sans ce claim, le personnel conserve uniquement la lecture. Renouveler le jeton après modification.
+Pour les comptes humains, la Gateway interroge MS8 sur `/api/utilisateurs/keycloak/{id}` avant de transmettre une requête authentifiée à MS4. Un compte absent ou inactif donne un refus `403`. Si MS8 est indisponible, la Gateway renvoie `503`. MS4 vérifie ensuite le JWT, les rôles de `realm_access.roles` et le tableau `groups`.
+
+Un realm déjà importé dans un volume Keycloak conserve sa configuration. Vérifier ces éléments dans `RefugiaKeycloack` sans supprimer le volume.
+
+1. Dans **Groups**, créer si nécessaire le groupe racine `veterinaire`. Y ajouter uniquement les comptes PERSONNEL habilités.
+2. Pour chacun des clients `gateway` (Swagger) et `refugia-frontend` (React), ouvrir **Client scopes** puis le scope dédié au client et vérifier la présence d'un mapper **Group Membership**. S'il manque, l'ajouter avec `groups` comme nom de claim et activer **Add to access token**. MS4 accepte `veterinaire` et `/veterinaire`.
+3. Se reconnecter pour renouveler le jeton. Sans le groupe, le personnel conserve uniquement la lecture.
+
+### Interface React
+
+Sur un nouveau volume, le realm partagé fournit le client public `refugia-frontend` et le groupe `veterinaire`. Sur un volume existant, créer le client si nécessaire en suivant le [guide du frontend](../../Frontend/README.md) puis vérifier le mapper ci-dessus. Aucune appartenance au groupe n'est attribuée automatiquement.
+
+Depuis `Frontend`, exécuter `npm ci` puis `npm run dev`. Ouvrir [Suivi vétérinaire](http://localhost:3000/gestion/veterinaire). Rechercher un animal par nom ou par race, ou accéder à son dossier depuis un rappel. Les dossiers des animaux adoptés restent accessibles avec le filtre **Adoptés**.
 
 ## Découverte de service avec Eureka
 
 Le profil `eureka` active l'enregistrement sous le nom `ms4-suivi-veterinaire` et la lecture du registre. Le port de MS4 est `8040`. Le démarrage habituel avec `dev` et les tests H2 fonctionnent avec Eureka désactivé.
 
-Avec PostgreSQL et un registre Eureka disponibles, se placer dans le dossier MS4. Dans le même terminal PowerShell, configurer `JAVA_HOME` pour Java 17 et renseigner `MS4_DB_USER` et `MS4_DB_PASSWORD` comme ci-dessus. Lancer ensuite MS4 avec le profil `eureka`.
+Avec MySQL et un registre Eureka disponibles, se placer dans le dossier MS4. Dans le même terminal PowerShell, configurer `JAVA_HOME` pour Java 17 et renseigner `MS4_DB_USER` et `MS4_DB_PASSWORD` comme ci-dessus. Lancer ensuite MS4 avec le profil `eureka`.
 
 ```powershell
 $env:EUREKA_CLIENT_SERVICEURL_DEFAULTZONE = 'http://localhost:8761/eureka/'
@@ -151,28 +163,54 @@ Avec Docker Desktop en mode Linux, Docker Compose et Node.js 22 ou supérieur, l
 node docker/test-ms4.mjs
 ```
 
-Le [script de test](docker/test-ms4.mjs) construit l'image `local/ms4-suivi-veterinaire:1.0` et lance un [projet Compose temporaire](compose.test.yml) avec PostgreSQL 16, RabbitMQ et un realm Keycloak de test. Il génère les identifiants à chaque exécution. Les ports locaux 18040, 18180 et 15674 doivent être libres.
+Le [script de test](docker/test-ms4.mjs) utilise les images de MySQL, RabbitMQ et Keycloak définies dans le fichier Compose commun. Il construit une image MS4 temporaire et lance les conteneurs sur un réseau isolé avec un realm de test. Il génère les identifiants à chaque exécution. Les ports locaux 18040, 18180 et 15674 doivent être libres.
 
-Le test vérifie les refus d'accès anonyme et d'écriture par le personnel ordinaire, rejoue les 14 requêtes Postman avec le compte vétérinaire, contrôle les données PostgreSQL et lit les deux événements sur une file RabbitMQ dédiée. Il appelle MS4 directement en local avec le profil `dev` qui simule MS1. Le parcours complet via Eureka, la Gateway, le realm partagé et MS7 reste à vérifier séparément.
+Le test vérifie les refus d'accès anonyme et d'écriture par le personnel ordinaire, rejoue les 14 requêtes Postman avec le compte vétérinaire, contrôle les données MySQL et lit les deux événements sur une file RabbitMQ dédiée. Il appelle MS4 directement en local avec le profil `dev` qui simule MS1. Le parcours complet via Eureka, la Gateway, le realm partagé et MS7 reste à vérifier séparément.
 
-À la fin du test, le script supprime les conteneurs et volumes de son propre projet. L'image MS4 reste visible dans **Images** dans Docker Desktop.
+À la fin du test, le script supprime ses propres conteneurs, volumes anonymes, réseau et image de test.
 
 ## Docker et Compose
 
 Depuis le répertoire MS4, construire uniquement l'image avec `docker build -t local/ms4-suivi-veterinaire:1.0 .`. Le Dockerfile compile le service avec Java 17 et exécute le JAR avec un utilisateur non privilégié.
 
-Le [complément Compose](compose.ms4.yml) se charge **après** le fichier commun depuis `Backend`. Il utilise le PostgreSQL du groupe. Renseigner le mot de passe de ce serveur, qui peut différer de celui du PostgreSQL installé sur le PC. Le compte par défaut est `postgres`. Si nécessaire, définir `MS4_DB_USER` avec un compte autorisé à créer la base.
+MS4 est déclaré directement dans [le fichier Compose commun](../docker-compose.yml). Il partage le serveur MySQL 8.4 de MS2 et MS3 et utilise sa propre base `veterinaire_db`, créée automatiquement si nécessaire. Le mot de passe provient de `MYSQL_PASSWORD` dans `Backend/.env`. Le réseau Docker utilise `mysql:3306` et le port publié sur le PC est `3308`. Le profil `eureka` utilise le vrai MS1.
+
+Depuis le dossier MS4, démarrer la pile commune. Pour reprendre les anciennes données, suivre d'abord la procédure de copie ci-dessous.
 
 ```powershell
 Set-Location ..
-$secret = Read-Host 'Mot de passe PostgreSQL du conteneur' -AsSecureString
-$env:MS4_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
-$env:MS4_PROFILES = 'dev,eureka'
-docker compose -f docker-compose.yml -f ms4-suivi-veterinaire/compose.ms4.yml config --quiet
-docker compose -f docker-compose.yml -f ms4-suivi-veterinaire/compose.ms4.yml up -d --build
+$env:MS4_PROFILES = 'eureka'
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps -a
 ```
 
-Le service ponctuel `ms4-init` crée `veterinaire_db` si elle manque, même avec un volume existant. Il doit se terminer avec le code 0. MS4 écoute sur le réseau interne au port 8040. Depuis le PC, passer par la Gateway sur 8085. Après intégration de MS1, passer à `$env:MS4_PROFILES = 'eureka'` et relancer la commande `up`. Le fichier commun seul ne lance pas MS4.
+MS4 écoute sur le réseau interne au port 8040. Depuis le PC, passer par la Gateway sur 8085. Pour tester la découverte, laisser `MS4_MS1_BASE_URL` vide et vérifier dans [Eureka](http://localhost:8761/) que MS1 et MS4 sont inscrits et joignables depuis les conteneurs.
+
+### Copie facultative des données de développement PostgreSQL vers MySQL
+
+Depuis `Backend`, pour une ancienne installation contenant déjà des dossiers, garder PostgreSQL et son volume. Lancer les commandes dans l'ordre et arrêter à la première erreur. Ne pas démarrer MS4 entre l'arrêt et la fin de la copie.
+
+```bash
+docker compose build ms4-suivi-veterinaire
+docker compose up -d --wait mysql postgres
+docker compose stop ms4-suivi-veterinaire
+node ms4-suivi-veterinaire/database/migrate-mysql.mjs
+docker compose up -d --no-deps --no-build ms4-suivi-veterinaire
+```
+
+Le script lit PostgreSQL sans le modifier. Il refuse une destination non vide, insère les cinq tables dans une transaction MySQL et compare les nombres de lignes. Les identifiants et les événements en attente sont conservés. Vérifier un dossier via la Gateway après redémarrage. Ne pas supprimer les volumes.
+
+### Contrôle en lecture seule via la Gateway
+
+Depuis le dossier MS4, avec Node.js 22 ou supérieur, remplacer `12` par un identifiant existant dans MS1. Coller le jeton brut d'un vétérinaire ou d'un administrateur à l'invite PowerShell.
+
+```powershell
+$jeton = Read-Host 'Jeton Keycloak' -AsSecureString
+[System.Net.NetworkCredential]::new('', $jeton).Password | node docker/check-integration.mjs 12
+```
+
+Le script vérifie Swagger, le profil actif MS8, l'animal MS1, les rappels MS4 et les notifications MS7 via `http://localhost:8085`. Il signale les droits manquants dans le jeton. Pour vérifier l'appel de MS4 vers MS1 et la livraison des événements à MS7, exécuter ensuite le parcours Postman sur des données de test.
 
 ## Parcours Postman
 

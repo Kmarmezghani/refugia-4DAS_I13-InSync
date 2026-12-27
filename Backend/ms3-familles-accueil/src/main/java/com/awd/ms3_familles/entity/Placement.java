@@ -2,6 +2,7 @@ package com.awd.ms3_familles.entity;
 
 import com.awd.ms3_familles.enums.IssuePlacement;
 import com.awd.ms3_familles.enums.StatutPlacement;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -23,9 +24,9 @@ public class Placement {
     // Reference to MS1 (Animals), NO foreign key
     @Column(nullable = false)
     private Long animalId;
-
+    @JsonIgnoreProperties({"placesUtilisees", "placesLibres"})
     // The family hosting the animal
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "famille_id", nullable = false)
     private FamilleAccueil famille;
 

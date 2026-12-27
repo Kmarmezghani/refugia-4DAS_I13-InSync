@@ -1,0 +1,10 @@
+/* Styles de la page Notifications (MS7) */
+.notifications > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 2rem; padding: 1.25rem 0 1.25rem 1.25rem; border-bottom: 1px solid var(--trait); border-left: 6px solid transparent; }
+.notifications > li.non-lue { border-left-color: var(--principal); background: var(--brume); padding-right: 1.25rem; }
+.notification-texte { flex: 1 1 20rem; min-width: 0; display: grid; gap: .35rem; }
+.notification-texte h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; font-size: 1.2rem; font-weight: 500; }
+.non-lue h2 { font-weight: 700; }
+.nouveau { padding: .2rem .55rem; border-radius: 4px; background: var(--accent); font: 600 .95rem/1.2 var(--texte); }
+.notification-texte .note { display: flex; flex-wrap: wrap; gap: .2rem 1.25rem; }
+.notification-texte p { overflow-wrap: anywhere; }
+.erreur-notification { color: var(--rouge); }

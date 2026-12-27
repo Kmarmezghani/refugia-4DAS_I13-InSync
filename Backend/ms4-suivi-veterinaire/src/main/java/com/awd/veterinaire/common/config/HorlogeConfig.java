@@ -15,4 +15,3 @@ public class HorlogeConfig {
         return Clock.systemDefaultZone();
     }
 }
-

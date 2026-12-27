@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,6 +32,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflitMetierException.class)
     public ResponseEntity<ErrorResponse> conflit(ConflitMetierException e, HttpServletRequest req) {
         return reponse(HttpStatus.CONFLICT, e.getMessage(), req);
+    }
+
+    /** Rôle insuffisant (@PreAuthorize) : 403 et non 500. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> interdit(AccessDeniedException e, HttpServletRequest req) {
+        return reponse(HttpStatus.FORBIDDEN, "Accès refusé : rôle insuffisant", req);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

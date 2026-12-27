@@ -3,7 +3,7 @@ package com.awd.adoptions.client;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "ms1-animaux")
+@FeignClient(name = "ms1-animaux", configuration = FeignTokenConfig.class)
 public interface AnimalClient {
 
     @GetMapping("/api/animaux/{id}")

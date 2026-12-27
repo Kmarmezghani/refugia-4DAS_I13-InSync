@@ -29,7 +29,7 @@ public class ActionAdministration {
     @Column(length = 255)
     private String motif;
 
-    /** Qui a fait l'action : "SYSTEME" pour l'instant, l'identifiant Keycloak de l'admin plus tard. */
+    /** Qui a fait l'action : keycloakId de l'admin connecte, ou "SYSTEME" pour une inscription publique. */
     @Column(nullable = false, length = 64)
     private String auteur;
 

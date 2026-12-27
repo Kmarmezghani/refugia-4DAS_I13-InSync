@@ -23,7 +23,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:parcours_ms4;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:parcours_ms4;MODE=MySQL;DATABASE_TO_LOWER=TRUE")
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "dev"})
 class ParcoursPostmanTest {

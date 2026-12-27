@@ -1,5 +1,6 @@
-ok// Test autonome, avec un projet Compose et des identifiants propres à cette exécution.
+// Test autonome, avec un réseau Docker et des identifiants propres à cette exécution.
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -13,10 +14,29 @@ const realm = 'http://127.0.0.1:18180/realms/ms4-test';
 const rabbit = 'http://127.0.0.1:15674/api';
 const basic = 'Basic ' + Buffer.from('ms4:' + env.MS4_TEST_RABBIT).toString('base64');
 
-function compose(...args) {
-    return execFileSync('docker', ['compose', '-p', project, '-f', 'compose.test.yml', ...args],
-        { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+function docker(...args) {
+    return execFileSync('docker', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 }
+
+const conteneurs = [];
+function lancer(nom, image, variables, options = [], commande = []) {
+    Object.assign(env, variables);
+    const id = docker('run', '-d', '--network', project, '--network-alias', nom, '--name', project + '-' + nom,
+        ...Object.keys(variables).flatMap(cle => ['-e', cle]), ...options, image, ...commande);
+    conteneurs.push(id);
+}
+
+function pret(nom, ...commande) {
+    try {
+        docker('exec', project + '-' + nom, ...commande);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+const mysql = ['-e', 'MYSQL_PWD', project + '-mysql', 'mysql', '-h127.0.0.1', '-uroot', '-N', '-B', 'veterinaire_db', '-e'];
+env.MYSQL_PWD = env.MS4_TEST_DB;
 
 async function attendre(nom, condition) {
     const limite = Date.now() + 150000;
@@ -105,14 +125,41 @@ async function verifier() {
     console.log('RabbitMQ OK : ' + types.join(', '));
     const sql = ['dossier_medical', 'consultation', 'vaccination', 'traitement', 'evenement_veterinaire']
         .map(table => '(select count(*) from ' + table + ')').join(',');
-    assert.equal(compose('exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'veterinaire_db', '-Atc', 'select ' + sql), '1|1|1|1|0');
-    console.log('PostgreSQL OK : quatre enregistrements, aucun événement en attente.');
+    assert.equal(docker('exec', ...mysql, 'select ' + sql), '1\t1\t1\t1\t0');
+    console.log('MySQL OK : quatre enregistrements, aucun événement en attente.');
 }
 
 console.log('Projet Docker temporaire : ' + project);
+// Utiliser les mêmes images que la pile commune sans toucher à ses volumes.
+const services = JSON.parse(docker('compose', '-f', '../docker-compose.yml', 'config', '--format', 'json')).services;
+docker('build', '-q', '-t', project, '.');
+docker('network', 'create', project);
 try {
-    compose('up', '-d', '--build');
+    lancer('mysql', services.mysql.image, { MYSQL_ROOT_PASSWORD: env.MS4_TEST_DB, MYSQL_DATABASE: 'veterinaire_db' });
+    lancer('rabbitmq', services.rabbitmq.image, { RABBITMQ_DEFAULT_USER: 'ms4', RABBITMQ_DEFAULT_PASS: env.MS4_TEST_RABBIT },
+        ['-p', '127.0.0.1:15674:15672']);
+    const realmTest = fileURLToPath(new URL('./ms4-test-realm.json', import.meta.url));
+    lancer('keycloak', services.keycloak.image, { KC_HOSTNAME: 'http://127.0.0.1:18180', MS4_TEST_LOGIN: env.MS4_TEST_LOGIN },
+        ['-p', '127.0.0.1:18180:8080', '-v', realmTest + ':/opt/keycloak/data/import/ms4-test-realm.json:ro'],
+        ['start-dev', '--import-realm']);
+    await attendre('MySQL', () => {
+        try {
+            return docker('exec', ...mysql, 'select 1') === '1';
+        } catch { return false; }
+    });
+    await attendre('RabbitMQ', () => pret('rabbitmq', 'rabbitmq-diagnostics', '-q', 'ping'));
+    lancer('ms4', project, {
+        SPRING_PROFILES_ACTIVE: 'dev',
+        SPRING_DATASOURCE_URL: services['ms4-suivi-veterinaire'].environment.SPRING_DATASOURCE_URL,
+        SPRING_DATASOURCE_USERNAME: 'root', SPRING_DATASOURCE_PASSWORD: env.MS4_TEST_DB,
+        SPRING_RABBITMQ_HOST: 'rabbitmq', SPRING_RABBITMQ_USERNAME: 'ms4', SPRING_RABBITMQ_PASSWORD: env.MS4_TEST_RABBIT,
+        SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: realm,
+        SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: 'http://keycloak:8080/realms/ms4-test/protocol/openid-connect/certs',
+        MS4_RAPPELS_CRON: '*/5 * * * * *', GATEWAY_URL: api
+    }, ['-p', '127.0.0.1:18040:8040']);
     await verifier();
 } finally {
-    compose('down', '--volumes');
+    if (conteneurs.length) docker('rm', '-f', '-v', ...conteneurs);
+    docker('network', 'rm', project);
+    docker('image', 'rm', project);
 }

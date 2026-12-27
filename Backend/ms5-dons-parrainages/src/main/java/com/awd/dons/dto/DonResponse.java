@@ -6,15 +6,14 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record DonResponse(
-        Long id,
-        Long donateurId,
-        String donateurNom,
+        String id,
+        String donateurId,
         Long animalId,
         BigDecimal montant,
         StatutDon statut,
         LocalDateTime dateDon,
         String message,
-        Long paiementId,
+        String paiementId,
         String numeroRecu
 ) {
 }

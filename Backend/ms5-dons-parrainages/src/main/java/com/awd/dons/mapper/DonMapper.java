@@ -13,8 +13,7 @@ public final class DonMapper {
     public static DonResponse toResponse(Don d, Paiement paiement, Recu recu) {
         return new DonResponse(
                 d.getId(),
-                d.getDonateur().getId(),
-                d.getDonateur().getNom(),
+                d.getDonateurId(),
                 d.getAnimalId(),
                 d.getMontant(),
                 d.getStatut(),
