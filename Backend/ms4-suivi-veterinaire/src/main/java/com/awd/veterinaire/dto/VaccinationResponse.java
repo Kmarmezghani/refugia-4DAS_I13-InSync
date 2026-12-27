@@ -7,6 +7,7 @@ import java.time.LocalDate;
 public record VaccinationResponse(
         Long id,
         Long dossierId,
+        Long animalId,
         String vaccin,
         LocalDate dateVaccination,
         LocalDate dateRappel,

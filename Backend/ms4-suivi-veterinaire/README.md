@@ -51,6 +51,10 @@ Un realm déjà importé dans un volume Keycloak conserve sa configuration. Vér
 
 ### Interface React
 
+Le bilan du refuge utilise `GET /api/vet/statistics`, accessible à PERSONNEL et ADMIN. Il compte les dossiers, les consultations, les traitements en cours et les rappels de vaccination. Les rappels proches vont d’aujourd’hui à J+7 inclus. Les rappels antérieurs à aujourd’hui sont en retard.
+
+Les rappels affichent le nom fourni par MS1 ou le numéro de l’animal si MS1 est indisponible. Dans un dossier, **Imprimer le dossier / PDF** regroupe les notes enregistrées et les trois historiques. Choisir **Enregistrer au format PDF** dans la fenêtre d’impression pour conserver une copie.
+
 Sur un nouveau volume, le realm partagé fournit le client public `refugia-frontend` et le groupe `veterinaire`. Sur un volume existant, créer le client si nécessaire en suivant le [guide du frontend](../../Frontend/README.md) puis vérifier le mapper ci-dessus. Aucune appartenance au groupe n'est attribuée automatiquement.
 
 Depuis `Frontend`, exécuter `npm ci` puis `npm run dev`. Ouvrir [Suivi vétérinaire](http://localhost:3000/gestion/veterinaire). Rechercher un animal par nom ou par race, ou accéder à son dossier depuis un rappel. Les dossiers des animaux adoptés restent accessibles avec le filtre **Adoptés**.

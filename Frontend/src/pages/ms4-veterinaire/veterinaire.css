@@ -1,4 +1,20 @@
 .vet { overflow-wrap: anywhere; }
+.vet-bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .85rem; margin-bottom: 0; }
+.vet-bilan div { display: flex; flex-direction: column-reverse; padding: 1rem 1.2rem; border: 1px solid var(--trait); border-radius: .6rem; }
+.vet-bilan dt { color: var(--encre-douce); }
+.vet-bilan dd { margin: 0; font: 700 2rem/1.2 var(--titre); color: var(--principal); }
+.vet-bilan .vet-retard { background: #fff1ee; border-color: #efc4ba; }
+.vet-retard dd { color: var(--rouge); }
+.vet-impression { display: none; }
+@media print {
+    body:has(> .vet-impression) > :not(.vet-impression) { display: none; }
+    body > .vet-impression, body > .vet-impression * { visibility: visible; }
+    body > .vet-impression { display: block; color: #111; font-size: 11pt; overflow-wrap: anywhere; }
+    .vet-impression h1 { margin: .4rem 0; font-size: 22pt; }
+    .vet-impression h2 { margin: 1.4rem 0 .5rem; color: var(--principal); font-size: 15pt; break-after: avoid; }
+    .vet-impression p { white-space: pre-wrap; max-width: none; }
+    .vet-impression .vet-entree { break-inside: avoid; padding: .6rem 0; display: block; }
+}
 .vet-colonnes { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); gap: 2rem; align-items: start; padding-top: 1rem; }
 .vet-section { display: grid; gap: 1.2rem; min-width: 0; }
 .vet-recherche { display: flex; flex-wrap: wrap; gap: 1rem; }

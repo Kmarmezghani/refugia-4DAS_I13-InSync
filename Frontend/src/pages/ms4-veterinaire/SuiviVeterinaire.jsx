@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
@@ -32,11 +32,27 @@ export default function SuiviVeterinaire() {
             <p className="note">{ecriture
                 ? 'Sélectionnez un animal pour consulter son dossier ou enregistrer un soin.'
                 : 'Vous pouvez consulter les dossiers. Les modifications sont réservées aux vétérinaires et aux administrateurs.'}</p>
+            <Bilan />
             <div className="vet-colonnes">
                 <Catalogue />
                 <Rappels />
             </div>
         </section>
+    )
+}
+
+function Bilan() {
+    const lecture = useLecture('/api/vet/statistics')
+    const bilan = lecture.data
+    if (!bilan) return <Attente lecture={lecture} />
+    return (
+        <dl className="vet-bilan" aria-label="Bilan du refuge">
+            <div><dt>Dossiers médicaux</dt><dd>{bilan.dossiers}</dd></div>
+            <div><dt>Consultations</dt><dd>{bilan.consultations}</dd></div>
+            <div><dt>Traitements en cours</dt><dd>{bilan.traitementsEnCours}</dd></div>
+            <div><dt>Rappels d’ici 7 jours</dt><dd>{bilan.rappelsProches}</dd></div>
+            <div className={bilan.rappelsEnRetard > 0 ? 'vet-retard' : ''}><dt>Rappels en retard</dt><dd>{bilan.rappelsEnRetard}</dd></div>
+        </dl>
     )
 }
 
@@ -96,11 +112,33 @@ function Catalogue() {
 function Rappels() {
     const [statut, setStatut] = useState('')
     const lecture = useLecture('/api/vet/vaccinations/reminders' + (statut ? '?statut=' + statut : ''))
+    const [limite, setLimite] = useState(5)
+    const [noms, setNoms] = useState({})
+    const recherches = useRef(new Map())
+    useEffect(() => {
+        let actif = true
+        const ids = new Set(lecture.data?.slice(0, limite).map(v => v.animalId).filter(Boolean))
+        for (const id of ids) {
+            if (!recherches.current.has(id)) {
+                const requete = api('/api/animaux/' + id)
+                    .then(animal => animal?.id === id ? animal.nom : null)
+                    .catch(() => {
+                        recherches.current.delete(id)
+                        return null
+                    })
+                recherches.current.set(id, requete)
+            }
+            recherches.current.get(id).then(nom => {
+                if (actif && nom) setNoms(anciens => anciens[id] === nom ? anciens : { ...anciens, [id]: nom })
+            })
+        }
+        return () => { actif = false }
+    }, [lecture.data, limite])
     return (
         <section className="vet-section vet-rappels">
             <h2>Rappels de vaccination</h2>
             <label className="filtre">Afficher
-                <select value={statut} onChange={e => setStatut(e.target.value)}>
+                <select value={statut} onChange={e => { setStatut(e.target.value); setLimite(5) }}>
                     <option value="">Tous les rappels</option>
                     <option value="EN_RETARD">En retard</option>
                     <option value="A_RAPPELER">À rappeler</option>
@@ -110,14 +148,18 @@ function Rappels() {
             <Attente lecture={lecture} />
             {lecture.data?.length === 0 && <p>Aucun rappel pour cette sélection.</p>}
             <ul className="vet-liste">
-                {lecture.data?.map(v => (
+                {lecture.data?.slice(0, limite).map(v => (
                     <li key={v.id} className="vet-entree">
-                        <div className="titre-rang"><strong>{v.vaccin}</strong><EtatVaccin statut={v.statut} /></div>
-                        <time dateTime={v.dateRappel}>{dateFr(v.dateRappel)}</time>
+                        <div className="titre-rang">
+                            <strong>{noms[v.animalId] || (v.animalId ? 'Animal n° ' + v.animalId : v.vaccin)}</strong>
+                            <EtatVaccin statut={v.statut} />
+                        </div>
+                        <p>{v.animalId && v.vaccin + ' · '}<time dateTime={v.dateRappel}>{dateFr(v.dateRappel)}</time></p>
                         <Link to={'?dossier=' + v.dossierId}>Consulter le dossier n° {v.dossierId}</Link>
                     </li>
                 ))}
             </ul>
+            {lecture.data?.length > limite && <button className="bouton discret" onClick={() => setLimite(limite + 5)}>Voir plus de rappels</button>}
         </section>
     )
 }

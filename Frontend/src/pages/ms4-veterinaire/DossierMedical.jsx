@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client.js'
 import Maison from '../../components/Maison.jsx'
@@ -57,12 +58,12 @@ export default function DossierMedical({ animalId, dossierId, ecriture }) {
                 </Message>
             )}
             {erreur && <Message type="erreur">{erreur}</Message>}
-            {dossier.data && <Historique dossier={dossier.data} ecriture={ecriture} />}
+            {dossier.data && <Historique dossier={dossier.data} animal={a} ecriture={ecriture} />}
         </section>
     )
 }
 
-function Historique({ dossier, ecriture }) {
+function Historique({ dossier, animal, ecriture }) {
     const [section, setSection] = useState('consultations')
     const [edition, setEdition] = useState(null)
     const [notes, setNotes] = useState(dossier.notesGenerales)
@@ -83,6 +84,7 @@ function Historique({ dossier, ecriture }) {
 
     return (
         <>
+            {!edition && <Impression dossier={dossier} animal={animal} notes={notes} />}
             <section className="vet-notes">
                 <div className="titre-rang">
                     <h2>Notes générales</h2>
@@ -107,9 +109,16 @@ function Historique({ dossier, ecriture }) {
             {edition && edition.type !== 'notes' && <FormulaireSoin edition={edition} dossierId={dossier.id}
                 annuler={() => setEdition(null)} enregistrer={enregistrer} />}
             <Attente lecture={historique} />
-            {historique.data?.length === 0 && <p className="note">Aucun soin enregistré dans cette rubrique.</p>}
+            {historique.data && <ListeSoins section={section} soins={historique.data} editer={ecriture && !edition ? editer : null} />}
+        </>
+    )
+}
+
+function ListeSoins({ section, soins, editer }) {
+    if (!soins.length) return <p className="note">Aucun soin enregistré dans cette rubrique.</p>
+    return (
             <ul className="vet-liste">
-                {historique.data?.map(soin => (
+                {soins.map(soin => (
                     <li className="vet-entree" key={soin.id}>
                         {section === 'consultations' && <>
                             <div className="titre-rang"><h3>{soin.motif}</h3><span>{dateFr(soin.dateConsultation)}</span></div>
@@ -120,18 +129,75 @@ function Historique({ dossier, ecriture }) {
                         {section === 'vaccinations' && <>
                             <div className="titre-rang"><h3>{soin.vaccin}</h3><EtatVaccin statut={soin.statut} /></div>
                             <p>Vaccination le {dateFr(soin.dateVaccination)} · {soin.dateRappel ? 'Rappel le ' + dateFr(soin.dateRappel) : 'Sans rappel'}</p>
-                            {ecriture && !edition && <button className="lien" onClick={() => editer(section, soin)}>Corriger la vaccination</button>}
+                            {editer && <button className="lien" onClick={() => editer(section, soin)}>Corriger la vaccination</button>}
                         </>}
                         {section === 'treatments' && <>
                             <div className="titre-rang"><h3>{soin.medicament}</h3><strong>{{ EN_COURS: 'En cours', SUSPENDU: 'Suspendu', TERMINE: 'Terminé' }[soin.statut]}</strong></div>
                             <p>{soin.posologie}</p>
                             <p>Début le {dateFr(soin.dateDebut)}{soin.dateFin && ' · Fin le ' + dateFr(soin.dateFin)}</p>
-                            {ecriture && !edition && soin.statut !== 'TERMINE' &&
+                            {editer && soin.statut !== 'TERMINE' &&
                                 <button className="lien" onClick={() => editer('statut', soin)}>Changer le statut</button>}
                         </>}
                     </li>
                 ))}
             </ul>
-        </>
+    )
+}
+
+function Impression({ dossier, animal, notes }) {
+    const [documentPret, setDocumentPret] = useState(null)
+    const [attente, setAttente] = useState(false)
+    const [erreur, setErreur] = useState('')
+
+    async function preparer() {
+        setAttente(true)
+        setErreur('')
+        try {
+            const historiques = await Promise.all(Object.keys(sections).map(async cle => {
+                const soins = await api(`/api/vet/records/${dossier.id}/${cle}`)
+                if (!Array.isArray(soins)) throw new Error('Historique incomplet.')
+                return [cle, soins]
+            }))
+            setDocumentPret(historiques)
+        } catch (e) {
+            setErreur('Impression impossible. ' + e.message)
+            setAttente(false)
+        }
+    }
+
+    useEffect(() => {
+        if (!documentPret) return
+        function fermer() {
+            setDocumentPret(null)
+            setAttente(false)
+        }
+        window.addEventListener('afterprint', fermer)
+        window.print()
+        return () => window.removeEventListener('afterprint', fermer)
+    }, [documentPret])
+
+    return (
+        <div>
+            <button className="bouton discret" onClick={preparer} disabled={attente}>
+                {attente ? 'Préparation du dossier…' : 'Imprimer le dossier / PDF'}
+            </button>
+            {erreur && <Message type="erreur">{erreur}</Message>}
+            {documentPret && createPortal(
+                <article className="vet-impression">
+                    <p>Refugia · Dossier médical {dossier.numeroDossier}</p>
+                    <h1>{animal?.nom ?? 'Animal n° ' + dossier.animalId}</h1>
+                    <p>{[ESPECES[animal?.espece] ?? animal?.espece, animal?.race, 'Animal n° ' + dossier.animalId,
+                        'Ouvert le ' + dateFr(dossier.dateOuverture)].filter(Boolean).join(' · ')}</p>
+                    <h2>Notes générales</h2>
+                    <p>{notes || 'Aucune note.'}</p>
+                    {documentPret.map(([cle, soins]) => (
+                        <section key={cle}>
+                            <h2>{sections[cle][0]}</h2>
+                            <ListeSoins section={cle} soins={soins} />
+                        </section>
+                    ))}
+                </article>, document.body
+            )}
+        </div>
     )
 }

@@ -169,6 +169,28 @@ class VaccinationControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void bilanCompteLesRappelsDuJourAJourPlusSeptInclus() throws Exception {
+        Long id = creerDossier(77L);
+        for (String date : new String[]{"2026-11-24", "2026-11-25", "2026-12-02", "2026-12-03"}) {
+            enregistrer(id, date).andExpect(status().isCreated());
+        }
+        mockMvc.perform(get("/api/vet/vaccinations/reminders"))
+                .andExpect(jsonPath("$[0].animalId").value(77));
+        mockMvc.perform(get("/api/vet/statistics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dossiers").value((int) dossiers.count()))
+                .andExpect(jsonPath("$.rappelsProches").value(2))
+                .andExpect(jsonPath("$.rappelsEnRetard").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENT")
+    void bilanInterditAuxClients() throws Exception {
+        mockMvc.perform(get("/api/vet/statistics")).andExpect(status().isForbidden());
+    }
+
     private Long creerDossier(Long animalId) {
         return dossiers.save(new DossierMedical(animalId, "VET-" + animalId, LocalDate.of(2026, 11, 1))).getId();
     }

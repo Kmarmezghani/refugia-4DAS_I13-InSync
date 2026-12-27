@@ -67,7 +67,6 @@ export default function App() {
                 <Route path="/gestion/dons" element={<Protege role="PERSONNEL"><GestionDons /></Protege>} />
                 <Route path="/gestion/parrainages" element={<Protege role="PERSONNEL"><GestionParrainages /></Protege>} />
                 <Route path="/gestion/statistiques-dons" element={<Protege role="PERSONNEL"><StatistiquesDons /></Protege>} />
-                {/* MS6 Visites et événements */}
                 <Route path="/visites" element={<PageAFaire titre="Visites et événements" service="MS6" dossier="ms6-visites" />} />
 
                 <Route path="*" element={<Introuvable />} />
