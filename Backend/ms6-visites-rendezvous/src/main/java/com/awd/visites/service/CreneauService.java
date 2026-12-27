@@ -36,6 +36,7 @@ public class CreneauService {
     @Transactional
     public CreneauResponse creer(CreneauRequest request) {
         verifierHeures(request.heureDebut(), request.heureFin());
+        verifierPasDeChevauchement(request.date(), request.heureDebut(), request.heureFin(), null);
         return mapper.toResponse(creneauRepository.save(mapper.toEntity(request)));
     }
 
@@ -59,6 +60,9 @@ public class CreneauService {
         if (creneaux.isEmpty()) {
             throw new BadRequestException("La durée est trop longue pour la plage horaire donnée");
         }
+        for (Creneau c : creneaux) {
+            verifierPasDeChevauchement(c.getDate(), c.getHeureDebut(), c.getHeureFin(), null);
+        }
         return creneauRepository.saveAll(creneaux).stream().map(mapper::toResponse).toList();
     }
 
@@ -68,6 +72,11 @@ public class CreneauService {
                 ? creneauRepository.findByDateAndPlacesRestantesGreaterThanOrderByHeureDebut(date, 0)
                 : creneauRepository.findByDateGreaterThanEqualAndPlacesRestantesGreaterThanOrderByDateAscHeureDebutAsc(LocalDate.now(), 0);
         return creneaux.stream().map(mapper::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CreneauResponse obtenir(Long id) {
+        return mapper.toResponse(trouver(id));
     }
 
     @Transactional
@@ -81,6 +90,7 @@ public class CreneauService {
 
         int reservees = creneau.getCapacite() - creneau.getPlacesRestantes();
         if (horaireModifie) {
+            verifierPasDeChevauchement(request.date(), request.heureDebut(), request.heureFin(), id);
             // Changer la date ou l'heure annule les visites déjà réservées sur ce créneau
             annulerVisites(id, "Créneau modifié");
             reservees = 0;
@@ -116,9 +126,19 @@ public class CreneauService {
         }
     }
 
+    // Deux creneaux ne peuvent pas se chevaucher : sinon le meme horaire apparait en double.
+    private void verifierPasDeChevauchement(LocalDate date, LocalTime debut, LocalTime fin, Long idIgnore) {
+        boolean existe = (idIgnore == null)
+                ? creneauRepository.existsByDateAndHeureDebutLessThanAndHeureFinGreaterThan(date, fin, debut)
+                : creneauRepository.existsByDateAndHeureDebutLessThanAndHeureFinGreaterThanAndIdNot(date, fin, debut, idIgnore);
+        if (existe) {
+            throw new ConflictException("Un créneau existe déjà sur cette plage horaire (" + debut + " - " + fin + ")");
+        }
+    }
+
     private Creneau trouver(Long id) {
         return creneauRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Créneau introuvable : " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Ce créneau n'existe plus"));
     }
 
     private void verifierHeures(LocalTime debut, LocalTime fin) {

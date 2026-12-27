@@ -105,6 +105,20 @@ class VisiteApiIntegrationTest {
     }
 
     @Test
+    void lireUnCreneau_connecte_200() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+
+        mockMvc.perform(get("/api/visites/creneaux/" + c.getId()).with(client("user-1")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void lireUnCreneau_inexistant_404() throws Exception {
+        mockMvc.perform(get("/api/visites/creneaux/999999").with(client("user-1")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void reserverUneVisite_sansToken_401() throws Exception {
         Creneau c = creneau(LocalDateTime.now().plusDays(3));
 
@@ -135,6 +149,49 @@ class VisiteApiIntegrationTest {
                                 """.formatted(LocalDate.now().plusDays(5))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.placesRestantes").value(2));
+    }
+
+    @Test
+    void creerUnCreneau_surUneHeureDejaPrise_409() throws Exception {
+        String json = """
+                {"date": "%s", "heureDebut": "10:00:00", "heureFin": "10:30:00", "capacite": 2}
+                """.formatted(LocalDate.now().plusDays(6));
+
+        mockMvc.perform(post("/api/visites/creneaux").with(personnel())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/visites/creneaux").with(personnel())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void sInscrireAUnEvenement_parLePersonnel_403() throws Exception {
+        mockMvc.perform(post("/api/evenements/1/inscriptions").with(personnel())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"participantId\": \"staff-1\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sInscrireAUnEvenement_aLaPlaceDunAutre_403() throws Exception {
+        mockMvc.perform(post("/api/evenements/1/inscriptions").with(client("user-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"participantId\": \"user-2\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void mesInscriptions_connecte_200() throws Exception {
+        mockMvc.perform(get("/api/evenements/mes-inscriptions").with(client("user-1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    void mesInscriptions_sansToken_401() throws Exception {
+        mockMvc.perform(get("/api/evenements/mes-inscriptions"))
+                .andExpect(status().isUnauthorized());
     }
 
     // ---------- reservation d'une visite ----------

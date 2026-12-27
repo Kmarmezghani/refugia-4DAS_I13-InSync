@@ -34,12 +34,12 @@ public class InscriptionService {
     public InscriptionResponse inscrire(Long evenementId, InscriptionRequest request) {
         Evenement evenement = trouverEvenement(evenementId);
         if (evenement.getStatut() == StatutEvenement.ANNULE) {
-            throw new ConflictException("Impossible de s'inscrire à un événement annulé");
+            throw new ConflictException("Cet événement est annulé : les inscriptions sont fermées");
         }
         if (inscriptionRepository.existsByEvenementIdAndParticipantIdAndStatutIn(
                 evenementId, request.participantId(),
                 List.of(StatutInscription.INSCRIT, StatutInscription.EN_ATTENTE))) {
-            throw new ConflictException("Ce participant est déjà inscrit ou en liste d'attente");
+            throw new ConflictException("Vous êtes déjà inscrit à cet événement ou sur sa liste d'attente");
         }
         Inscription inscription = mapper.toEntity(evenementId, request);
         inscription.setParticipantEmail(EmailConnecte.pour(request.participantId()));
@@ -52,6 +52,14 @@ public class InscriptionService {
             inscription.setStatut(StatutInscription.EN_ATTENTE);
         }
         return mapper.toResponse(inscriptionRepository.save(inscription));
+    }
+
+    // Les inscriptions en cours (inscrit ou liste d'attente) d'un participant.
+    @Transactional(readOnly = true)
+    public List<InscriptionResponse> listerPourParticipant(String participantId) {
+        return inscriptionRepository
+                .findByParticipantIdAndStatutIn(participantId, List.of(StatutInscription.INSCRIT, StatutInscription.EN_ATTENTE))
+                .stream().map(mapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +75,7 @@ public class InscriptionService {
         Inscription inscription = inscriptionRepository.findById(inscriptionId)
                 .filter(i -> i.getEvenementId().equals(evenementId))
                 .filter(i -> i.getStatut() != StatutInscription.ANNULEE)
-                .orElseThrow(() -> new ResourceNotFoundException("Inscription introuvable : " + inscriptionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Cette inscription n'existe plus"));
 
         boolean avaitUnePlace = inscription.getStatut() == StatutInscription.INSCRIT;
         inscription.setStatut(StatutInscription.ANNULEE);
@@ -99,6 +107,6 @@ public class InscriptionService {
 
     private Evenement trouverEvenement(Long id) {
         return evenementRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Événement introuvable : " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cet événement n'existe plus"));
     }
 }

@@ -26,6 +26,9 @@ import StatistiquesDons from './pages/ms5-dons/StatistiquesDons.jsx'
 import Familles from './pages/ms3-familles/Familles.jsx'
 import MaFamille from './pages/ms3-familles/MaFamille.jsx'
 import GestionPlacements from './pages/ms3-familles/GestionPlacements.jsx'
+import Visites from './pages/ms6-visites/Visites.jsx'
+import MesVisites from './pages/ms6-visites/MesVisites.jsx'
+import GestionVisites from './pages/ms6-visites/GestionVisites.jsx'
 
 
 export default function App() {
@@ -67,7 +70,10 @@ export default function App() {
                 <Route path="/gestion/dons" element={<Protege role="PERSONNEL"><GestionDons /></Protege>} />
                 <Route path="/gestion/parrainages" element={<Protege role="PERSONNEL"><GestionParrainages /></Protege>} />
                 <Route path="/gestion/statistiques-dons" element={<Protege role="PERSONNEL"><StatistiquesDons /></Protege>} />
-                <Route path="/visites" element={<PageAFaire titre="Visites et événements" service="MS6" dossier="ms6-visites" />} />
+                {/* MS6 Visites et événements */}
+                <Route path="/visites" element={<Visites />} />
+                <Route path="/mes-visites" element={<Protege role="CLIENT"><MesVisites /></Protege>} />
+                <Route path="/gestion/visites" element={<Protege role="PERSONNEL"><GestionVisites /></Protege>} />
 
                 <Route path="*" element={<Introuvable />} />
             </Route>

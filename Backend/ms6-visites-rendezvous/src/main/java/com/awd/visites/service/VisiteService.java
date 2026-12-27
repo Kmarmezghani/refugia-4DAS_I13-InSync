@@ -37,7 +37,7 @@ public class VisiteService {
     @Transactional
     public VisiteResponse creer(VisiteRequest request) {
         Creneau creneau = creneauRepository.findById(request.creneauId())
-                .orElseThrow(() -> new ResourceNotFoundException("Créneau introuvable : " + request.creneauId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Ce créneau n'existe plus"));
         if (creneau.getPlacesRestantes() <= 0) {
             throw new ConflictException("Ce créneau est complet");
         }
@@ -45,7 +45,7 @@ public class VisiteService {
         // Appel synchrone à MS1 : l'animal doit exister et être DISPONIBLE
         AnimalDto animal = animalGateway.getAnimal(request.animalId());
         if (!"DISPONIBLE".equals(animal.statut())) {
-            throw new ConflictException("L'animal n'est pas disponible pour une visite (statut : " + animal.statut() + ")");
+            throw new ConflictException("Cet animal n'est pas disponible pour une visite pour le moment");
         }
 
         creneau.reserverPlace();
@@ -86,7 +86,7 @@ public class VisiteService {
         // Règle des 24 h : un visiteur (CLIENT) ne peut plus annuler moins de 24 h avant la visite.
         if (!personnel) {
             Creneau creneauVisite = creneauRepository.findById(visite.getCreneauId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Créneau introuvable : " + visite.getCreneauId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("Ce créneau n'existe plus"));
             LocalDateTime debut = LocalDateTime.of(creneauVisite.getDate(), creneauVisite.getHeureDebut());
             if (LocalDateTime.now().isAfter(debut.minusHours(24))) {
                 throw new ConflictException("Une visite ne peut plus être annulée moins de 24 h avant son début");
@@ -135,6 +135,6 @@ public class VisiteService {
     }
     private Visite trouver(Long id) {
         return visiteRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Visite introuvable : " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cette visite n'existe plus"));
     }
 }
