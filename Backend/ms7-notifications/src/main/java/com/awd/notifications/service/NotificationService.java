@@ -9,6 +9,7 @@ import com.awd.notifications.entity.StatutNotification;
 import com.awd.notifications.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +30,8 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final EmailService emailService;
+    @Value("${MAIL_PERSONNEL:}")
+    private String adressePersonnel;
     private final CourrielVeterinaire courrielVeterinaire;
 
     /** Crée et enregistre les notifications d'un événement. Retourne celles qui sont nouvelles. */
@@ -68,27 +71,15 @@ public class NotificationService {
         switch (cle) {
             // ----- MS1 Animaux : notification interne au personnel + e-mail à la boîte du refuge -----
             case "animal.cree" -> {
-                l.add(personnel(e, "Nouvel animal enregistré",
-                        "Nouvel animal : " + s(d, "nom") + " (" + s(d, "espece") + ")."));
-                emailPersonnel(l, e, d, "Refugia : nouvel animal au refuge (" + s(d, "nom") + ")",
-                        "Bonjour,\n\nUn nouvel animal vient d'être enregistré au refuge :\n"
-                                + "- Nom : " + s(d, "nom") + "\n"
-                                + "- Espèce : " + s(d, "espece") + "\n"
-                                + "- Statut : " + s(d, "statut") + "\n"
-                                + "- Numéro : " + s(d, "animalId") + "\n\n"
-                                + "L'équipe Refugia");
+                String message = "Nouvel animal : " + s(d, "nom") + " (" + s(d, "espece") + ").";
+                l.add(personnel(e, "Nouvel animal enregistré", message));
+                emailPersonnel(l, e, "Nouvel animal enregistré", message);
             }
 
             case "animal.statut.modifie" -> {
-                l.add(personnel(e, "Changement de statut d'un animal",
-                        nomOuNumero(d) + " : " + s(d, "ancienStatut") + " -> " + s(d, "nouveauStatut") + "."));
-                emailPersonnel(l, e, d, "Refugia : " + nomOuNumero(d) + " est passé à " + s(d, "nouveauStatut"),
-                        "Bonjour,\n\nLe statut d'un animal du refuge a changé :\n"
-                                + "- Animal : " + nomOuNumero(d) + " (n°" + s(d, "animalId") + ")\n"
-                                + "- Ancien statut : " + s(d, "ancienStatut") + "\n"
-                                + "- Nouveau statut : " + s(d, "nouveauStatut") + "\n"
-                                + "- Origine : " + s(d, "origine") + "\n\n"
-                                + "L'équipe Refugia");
+                String message = "Animal n°" + s(d, "animalId") + " : " + s(d, "ancienStatut") + " -> " + s(d, "nouveauStatut") + ".";
+                l.add(personnel(e, "Changement de statut d'un animal", message));
+                emailPersonnel(l, e, "Changement de statut d'un animal", message);
             }
 
             case "demande.creee" -> l.add(email(e, s(d, "clientId"), opt(d, "clientEmail"),
@@ -217,6 +208,13 @@ public class NotificationService {
     }
 
     // ----- outils -----
+
+    /** Envoie aussi un e-mail au refuge, si MAIL_PERSONNEL est rempli. */
+    private void emailPersonnel(List<Notification> l, EventEnvelope e, String titre, String message) {
+        if (adressePersonnel != null && !adressePersonnel.isBlank()) {
+            l.add(email(e, "PERSONNEL", adressePersonnel, titre, message));
+        }
+    }
 
     private Notification personnel(EventEnvelope e, String titre, String message) {
         Notification n = base(e, Canal.INTERNE, titre, message);

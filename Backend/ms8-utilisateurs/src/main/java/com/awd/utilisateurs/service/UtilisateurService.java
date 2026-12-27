@@ -31,14 +31,14 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final ActionAdministrationRepository actionRepository;
-    private final KeycloakService keycloak;
+    private final KeycloakService keycloakService;
 
     public UtilisateurService(UtilisateurRepository utilisateurRepository,
                               ActionAdministrationRepository actionRepository,
-                              KeycloakService keycloak) {
+                              KeycloakService keycloakService) {
         this.utilisateurRepository = utilisateurRepository;
         this.actionRepository = actionRepository;
-        this.keycloak = keycloak;
+        this.keycloakService = keycloakService;
     }
 
     // ---------- lecture ----------
@@ -119,7 +119,7 @@ public class UtilisateurService {
         u.modifierProfil(r.nom().trim(), r.prenom().trim(), email, r.telephone(),
                 UtilisateurMapper.toEntity(r.adresse()));
         if (u.getKeycloakId() != null) {
-            keycloak.mettreAJourCompte(u.getKeycloakId(), u.getEmail(), u.getPrenom(), u.getNom());
+            keycloakService.mettreAJourCompte(u.getKeycloakId(), u.getEmail(), u.getPrenom(), u.getNom());
         }
         return UtilisateurMapper.toResponse(u);
     }
@@ -137,9 +137,21 @@ public class UtilisateurService {
         return UtilisateurMapper.toResponse(u);
     }
 
+    /**
+     * PATCH /type : change le type dans MS8 et le rôle dans Keycloak.
+     * Keycloak est appelé en dernier : s'il échoue, l'exception annule aussi le changement dans MS8.
+     */
     public UtilisateurResponse changerType(Long id, ChangementTypeRequest r) {
         Utilisateur u = trouver(id);
-        u.changerType(r.nouveauType(), r.motif(), auteurConnecte());
+        String auteur = auteurConnecte();
+        if (auteur.equals(u.getKeycloakId())) {
+            throw new ConflitMetierException("Vous ne pouvez pas changer le type de votre propre compte");
+        }
+        u.changerType(r.nouveauType(), r.motif(), auteur);
+        utilisateurRepository.flush();
+        if (u.getKeycloakId() != null) {
+            keycloakService.appliquerRole(u.getKeycloakId(), roleKeycloak(r.nouveauType()));
+        }
         return UtilisateurMapper.toResponse(u);
     }
 
@@ -155,6 +167,15 @@ public class UtilisateurService {
     }
 
     // ---------- utilitaires ----------
+
+    /** Rôle Keycloak qui correspond au type ; null = simple client. */
+    private static String roleKeycloak(TypeUtilisateur type) {
+        return switch (type) {
+            case PERSONNEL -> "PERSONNEL";
+            case ADMIN -> "ADMIN";
+            default -> null;
+        };
+    }
 
     private Utilisateur trouver(Long id) {
         return utilisateurRepository.findById(id)
