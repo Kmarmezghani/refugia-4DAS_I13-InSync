@@ -31,11 +31,14 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final ActionAdministrationRepository actionRepository;
+    private final KeycloakService keycloak;
 
     public UtilisateurService(UtilisateurRepository utilisateurRepository,
-                              ActionAdministrationRepository actionRepository) {
+                              ActionAdministrationRepository actionRepository,
+                              KeycloakService keycloak) {
         this.utilisateurRepository = utilisateurRepository;
         this.actionRepository = actionRepository;
+        this.keycloak = keycloak;
     }
 
     // ---------- lecture ----------
@@ -100,7 +103,11 @@ public class UtilisateurService {
         return UtilisateurMapper.toResponse(utilisateurRepository.save(u));
     }
 
-    /** PUT : modifie le profil ; 409 si le nouvel e-mail appartient à quelqu'un d'autre. */
+    /**
+     * PUT : modifie le profil ; 409 si le nouvel e-mail appartient à quelqu'un d'autre.
+     * Le compte Keycloak est mis à jour aussi (nom affiché, e-mail de connexion).
+     * Si Keycloak refuse ou ne répond pas, l'exception annule la modification dans MS8.
+     */
     public UtilisateurResponse modifierProfil(Long id, ProfilRequest r) {
         Utilisateur u = trouver(id);
         String email = r.email().trim().toLowerCase();
@@ -111,6 +118,9 @@ public class UtilisateurService {
                 });
         u.modifierProfil(r.nom().trim(), r.prenom().trim(), email, r.telephone(),
                 UtilisateurMapper.toEntity(r.adresse()));
+        if (u.getKeycloakId() != null) {
+            keycloak.mettreAJourCompte(u.getKeycloakId(), u.getEmail(), u.getPrenom(), u.getNom());
+        }
         return UtilisateurMapper.toResponse(u);
     }
 

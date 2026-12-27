@@ -18,7 +18,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
-/** Cree et supprime les comptes dans Keycloak avec le client "ms8-utilisateurs". */
+/** Cree, met a jour et supprime les comptes dans Keycloak avec le client "ms8-utilisateurs". */
 @Service
 public class KeycloakService {
 
@@ -71,6 +71,35 @@ public class KeycloakService {
             LOG.error("Creation du compte impossible dans Keycloak : {}", e.getMessage());
             throw new KeycloakIndisponibleException("Keycloak indisponible ou mal configure "
                     + "(verifier qu'il est demarre et que KEYCLOAK_CLIENT_SECRET est correct)", e);
+        }
+    }
+
+    /**
+     * Recopie le prenom, le nom et l'e-mail du profil MS8 dans le compte Keycloak,
+     * pour que le jeton (et donc le nom affiche dans l'application) reste a jour.
+     */
+    public void mettreAJourCompte(String keycloakId, String email, String prenom, String nom) {
+        Map<String, Object> modifications = Map.of(
+                "email", email,
+                "firstName", prenom,
+                "lastName", nom);
+        try {
+            String token = tokenDeMs8();
+            keycloak.put()
+                    .uri("/admin/realms/{realm}/users/{id}", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(modifications)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.Conflict e) {
+            throw new ConflitMetierException("L'e-mail " + email + " est deja utilise par un autre compte");
+        } catch (HttpClientErrorException.NotFound e) {
+            // Profil relie a un compte supprime dans Keycloak : on garde la modification dans MS8.
+            LOG.warn("Compte Keycloak {} introuvable : profil MS8 modifie seul", keycloakId);
+        } catch (RestClientException e) {
+            LOG.error("Mise a jour du compte Keycloak {} impossible : {}", keycloakId, e.getMessage());
+            throw new KeycloakIndisponibleException("Keycloak indisponible : le profil n'a pas ete modifie", e);
         }
     }
 
