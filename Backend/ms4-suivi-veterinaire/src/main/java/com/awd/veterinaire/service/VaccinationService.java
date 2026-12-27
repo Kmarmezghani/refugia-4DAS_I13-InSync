@@ -27,6 +27,7 @@ public class VaccinationService {
     private final DossierMedicalService dossiers;
     private final VaccinationMapper mapper;
     private final Clock horloge;
+    private final ResponsableSoin responsable;
 
     @Transactional
     public VaccinationResponse enregistrer(VaccinationRequest request) {
@@ -35,6 +36,7 @@ public class VaccinationService {
         LocalDate aujourdhui = LocalDate.now(horloge);
         Vaccination vaccination = new Vaccination(dossier, request.vaccin(), request.dateVaccination(),
                 request.dateRappel(), aujourdhui);
+        vaccination.setResponsableId(responsable.courant());
         return mapper.versResponse(repository.save(vaccination), aujourdhui);
     }
 

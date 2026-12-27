@@ -33,6 +33,10 @@ public class PublicationRabbit {
         var envois = jdbc.query("select id, event_type, enveloppe from evenement_veterinaire order by id limit 50",
                 (rs, i) -> new Envoi(rs.getLong(1), rs.getString(2), rs.getString(3)));
         for (Envoi envoi : envois) {
+            if ("vaccination.rappel".equals(envoi.type()) && jdbc.queryForList(
+                    "select id from evenement_veterinaire where id = ?", Long.class, envoi.id()).isEmpty()) {
+                continue;
+            }
             Message message = MessageBuilder.withBody(envoi.json().getBytes(StandardCharsets.UTF_8))
                     .setContentType(MessageProperties.CONTENT_TYPE_JSON).build();
             CorrelationData suivi = new CorrelationData();

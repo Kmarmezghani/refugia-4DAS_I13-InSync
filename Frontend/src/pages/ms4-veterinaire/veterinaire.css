@@ -52,3 +52,12 @@
     .vet-identite .bouton { margin-left: 0; }
     .vet-animal { padding-inline: 0; gap: .75rem; }
 }
+.vet-journal {
+    margin-top: 2rem;
+    overflow-wrap: anywhere;
+}
+
+.vet-journal summary {
+    cursor: pointer;
+    font-weight: 700;
+}
