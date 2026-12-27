@@ -96,8 +96,8 @@ function ParrainageGere({ parrainage, nomAnimal, apresChangement }) {
             <div className="ligne-don">
                 <div>
                     <h3>{nomAnimal(parrainage.animalId)}</h3>
-                    <p className="note">
-                        Donateur {String(parrainage.donateurId).slice(0, 8)}… · depuis le {dateEnFrancais(parrainage.dateDebut)}
+                                      <p className="note">
+                        {parrainage.donateurEmail ? `${parrainage.donateurEmail} · ` : ''}Depuis le {dateEnFrancais(parrainage.dateDebut)}
                         {parrainage.dateFin ? ` · terminé le ${dateEnFrancais(parrainage.dateFin)}` : ''}
                     </p>
                 </div>

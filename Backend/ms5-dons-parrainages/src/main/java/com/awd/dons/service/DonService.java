@@ -107,7 +107,7 @@ public class DonService {
         try {
             animalClient.findById(animalId);
         } catch (FeignException.NotFound e) {
-            throw new ResourceNotFoundException("Animal " + animalId + " introuvable dans MS1");
+            throw new ResourceNotFoundException("Cet animal est introuvable");
         }
     }
 
@@ -119,6 +119,6 @@ public class DonService {
 
     private Don getEntity(String id) {
         return donRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Don " + id + " introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Ce don est introuvable"));
     }
 }

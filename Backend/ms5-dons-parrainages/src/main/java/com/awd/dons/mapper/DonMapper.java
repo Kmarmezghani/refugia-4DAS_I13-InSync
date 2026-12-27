@@ -20,6 +20,7 @@ public final class DonMapper {
                 d.getDateDon(),
                 d.getMessage(),
                 paiement != null ? paiement.getId() : null,
-                recu != null ? recu.getNumero() : null);
+                recu != null ? recu.getNumero() : null,
+                d.getDonateurEmail());
     }
 }

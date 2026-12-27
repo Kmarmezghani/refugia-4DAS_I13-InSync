@@ -12,6 +12,7 @@ public record ParrainageResponse(
         BigDecimal montantMensuel,
         LocalDate dateDebut,
         LocalDate dateFin,
-        StatutParrainage statut
+        StatutParrainage statut,
+        String donateurEmail
 ) {
 }

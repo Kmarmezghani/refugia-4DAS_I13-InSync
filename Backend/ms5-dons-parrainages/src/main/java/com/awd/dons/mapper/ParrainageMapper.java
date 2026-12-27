@@ -16,6 +16,7 @@ public final class ParrainageMapper {
                 p.getMontantMensuel(),
                 p.getDateDebut(),
                 p.getDateFin(),
-                p.getStatut());
+                p.getStatut(),
+                p.getDonateurEmail());
     }
 }
