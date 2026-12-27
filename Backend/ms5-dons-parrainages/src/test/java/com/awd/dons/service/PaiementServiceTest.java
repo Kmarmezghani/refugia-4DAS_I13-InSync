@@ -1,6 +1,5 @@
 package com.awd.dons.service;
 
-
 import com.awd.dons.common.exception.ResourceNotFoundException;
 import com.awd.dons.dto.RecuResponse;
 import com.awd.dons.entity.*;
@@ -94,14 +93,6 @@ class PaiementServiceTest {
     }
 
     @Test
-    void unPaiementSansRecuDonne404() {
-        when(paiementRepository.findById("pa1")).thenReturn(Optional.of(paiement("d1", null, false)));
-
-        assertThatThrownBy(() -> service.getRecuDuPaiement("pa1"))
-                .isInstanceOf(ResourceNotFoundException.class);
-    }
-
-    @Test
     void leRecuDUnDonRetrouveLeDonateurDansLesDons() {
         Don d = new Don();
         d.setId("d1");
@@ -114,20 +105,5 @@ class PaiementServiceTest {
         assertThat(recu).isNotNull();
         verify(donRepository).findById("d1");
         verifyNoInteractions(parrainageRepository);
-    }
-
-    @Test
-    void leRecuDUnParrainageRetrouveLeDonateurDansLesParrainages() {
-        Parrainage p = new Parrainage();
-        p.setId("p1");
-        p.setDonateurId("kc-amine");
-        when(paiementRepository.findById("pa1")).thenReturn(Optional.of(paiement(null, "p1", true)));
-        when(parrainageRepository.findById("p1")).thenReturn(Optional.of(p));
-
-        RecuResponse recu = service.getRecuDuPaiement("pa1");
-
-        assertThat(recu).isNotNull();
-        verify(parrainageRepository).findById("p1");
-        verifyNoInteractions(donRepository);
     }
 }

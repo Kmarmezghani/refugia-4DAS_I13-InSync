@@ -53,6 +53,16 @@ services:
       - KEYCLOAK_URL=http://keycloak:8180
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
+  # ---------- Frontend React (http://localhost:3000) : nginx sert le site et envoie /api vers la Gateway ----------
+  frontend:
+    build: ../Frontend
+    image: ${DOCKERHUB_USER:-local}/frontend:1.0
+    container_name: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+
   # ---------- PostgreSQL : UNE seule image pour MS1, MS6 et MS8 (une base chacun) ----------
   postgres:
     image: postgres:16

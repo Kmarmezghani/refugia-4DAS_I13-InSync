@@ -68,6 +68,12 @@ public class ParrainageService {
                 .toList();
     }
 
+    public List<ParrainageResponse> mesParrainages(String donateurId) {
+        return parrainageRepository.findByDonateurIdOrderByDateDebutDesc(donateurId).stream()
+                .map(ParrainageMapper::toResponse)
+                .toList();
+    }
+
     public ParrainageResponse getById(String id) {
         return ParrainageMapper.toResponse(getEntity(id));
     }

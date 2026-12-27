@@ -1,0 +1,82 @@
+/* Tout le CSS MS3 est préfixé « ms3- » pour ne rien faire fuiter. */
+.ms3-grille, .ms3-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
+.ms3-pile { display: grid; gap: 1rem; width: 100%; }
+.ms3-carte, .ms3-tuile, .ms3-profil, .ms3-alertes { padding: 1.25rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--blanc); }
+.ms3-carte { display: flex; flex-direction: column; gap: .7rem; border-top: 5px solid var(--c, var(--principal)); }
+.ms3-ligne { display: flex; gap: 1rem; align-items: center; }
+.ms3-tete { justify-content: space-between; }
+.ms3-EN_COURS { --c: var(--principal); --f: var(--brume); }
+.ms3-RETARD { --c: #a8203a; --f: #fcebee; }
+.ms3-BIENTOT { --c: #b58100; --f: #fff3c9; }
+.ms3-ADOPTION { --c: var(--accent); --f: #fff0e4; }
+.ms3-RETOUR_AU_REFUGE { --c: #3d6fa5; --f: #e8f0f9; }
+.ms3-ANNULATION { --c: #7b8582; --f: #eef0ef; }
+.ms3-carte.ms3-ADOPTION { background: var(--f); }
+.ms3-badge { display: inline-block; padding: .2rem .75rem; border-radius: 99px; background: var(--f, var(--brume)); border: 1px solid var(--c, var(--trait)); font-weight: 650; font-size: .92rem; }
+.ms3-puce { display: inline-block; margin: 0 .4rem .3rem 0; padding: .15rem .7rem; border-radius: 99px; background: var(--brume); color: var(--encre); }
+.ms3-places { display: flex; flex-wrap: wrap; gap: .35rem; }
+.ms3-places > i { width: 1.6rem; height: .65rem; border-radius: 99px; border: 1.5px solid var(--principal); }
+.ms3-places > i.pris { background: var(--principal); }
+.ms3-carte progress, .ms3-profil progress { width: 100%; accent-color: var(--c, var(--principal)); }
+.ms3-filtres { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
+.ms3-filtres > input[type='search'] { flex: 1 1 16rem; }
+.ms3-tuile { display: grid; gap: .5rem; justify-items: center; align-content: center; text-align: center; }
+.ms3-tuile > strong { font: 700 2.6rem/1 var(--titre); color: var(--principal); }
+.ms3-tuile.alerte { background: #fcebee; }
+.ms3-tuile.large { grid-column: 1 / -1; justify-items: stretch; }
+.ms3-anneau { --taux: 0%; width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(var(--blanc) 58%, transparent 60%), conic-gradient(var(--principal) var(--taux), var(--brume) 0); }
+.ms3-barre { display: grid; grid-template-columns: 7rem 1fr 2rem; gap: .75rem; align-items: center; text-align: left; }
+.ms3-barre > div { height: .8rem; background: var(--brume); border-radius: 99px; overflow: hidden; }
+.ms3-barre i { display: block; height: 100%; background: var(--accent); }
+.ms3-alertes > ul { display: grid; gap: .6rem; margin-top: .8rem; }
+.ms3-alertes li { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; padding: .7rem 1rem; border-left: 5px solid var(--c); background: var(--f); border-radius: 8px; }
+.ms3-alertes li > span:first-child { flex: 1 1 14rem; }
+.ms3-profil { background: var(--principal); color: var(--blanc); display: grid; gap: .7rem; }
+.ms3-profil progress { accent-color: var(--accent); }
+.ms3-tiroir { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(34rem, 100%); max-width: 100%; padding: 0; border: 0; color: var(--encre); }
+.ms3-tiroir::backdrop { background: rgb(12 64 55 / .45); }
+.ms3-tiroir > div { min-height: 100%; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.ms3-tiroir header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.ms3-onglets { display: flex; gap: .5rem; border-bottom: 1px solid var(--trait); }
+.ms3-onglets > button { border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; padding: .6rem .8rem; cursor: pointer; }
+.ms3-onglets > button.actif { border-color: var(--accent); font-weight: 700; }
+
+/* Page globale GestionPlacements */
+.ms3-kpi-barre { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .85rem; margin: 1.25rem 0; }
+.ms3-kpi { background: var(--blanc); border: 1px solid var(--trait); border-radius: 12px; padding: 1rem 1.2rem; display: grid; gap: .2rem; }
+.ms3-kpi strong { font-size: 1.8rem; line-height: 1.1; color: var(--principal); }
+.ms3-kpi.alerte { border-color: #c84b31; background: #fff4f1; }
+.ms3-kpi.alerte strong { color: #b42318; }
+
+.ms3-barre-outils { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1rem; margin-bottom: 1.25rem; }
+.ms3-barre-outils .ms3-onglets { flex-wrap: wrap; gap: .4rem; border-bottom: 0; }
+.ms3-onglets > button.ms3-onglet { padding: .45rem .85rem; border-radius: 999px; border: 1px solid var(--trait); background: var(--blanc); cursor: pointer; font: inherit; font-size: .9rem; }
+.ms3-onglets > button.ms3-onglet.actif { background: var(--principal); color: var(--blanc); border-color: var(--principal); font-weight: 600; }
+.ms3-recherche-placements { flex: 1 1 16rem; max-width: 24rem; padding: .55rem .85rem; border: 1px solid var(--trait); border-radius: 8px; font: inherit; }
+
+.ms3-liste-placements { list-style: none; padding: 0; margin: 0; display: grid; gap: .85rem; }
+.ms3-pl-ligne { display: grid; grid-template-columns: 1.3fr 1.2fr 1.3fr auto; gap: 1rem; align-items: center; padding: 1rem 1.2rem; background: var(--blanc); border: 1px solid var(--trait); border-left: 5px solid var(--principal); border-radius: 12px; }
+.ms3-pl-ligne.RETARD { border-left-color: #c84b31; }
+.ms3-pl-ligne.ADOPTION { border-left-color: var(--accent); }
+.ms3-pl-ligne.RETOUR_AU_REFUGE, .ms3-pl-ligne.ANNULATION { border-left-color: #8aa39c; }
+
+.ms3-pl-animal { display: flex; align-items: center; gap: .75rem; }
+.ms3-pl-photo { width: 3rem; height: 3rem; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--brume); }
+.ms3-pl-photo.vide { display: grid; place-items: center; font-size: 1.25rem; }
+.ms3-pl-nom { font-weight: 700; color: var(--principal); text-decoration: none; }
+.ms3-pl-nom:hover { text-decoration: underline; }
+
+.ms3-pl-badge { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 650; background: #dff3e8; color: #1d6b45; margin-bottom: .25rem; }
+.ms3-pl-badge.RETARD { background: #fde8e4; color: #b42318; }
+.ms3-pl-badge.ADOPTION { background: #fff1dc; color: #9a5b00; }
+.ms3-pl-badge.RETOUR_AU_REFUGE, .ms3-pl-badge.ANNULATION { background: var(--brume); color: #526660; }
+
+.ms3-pl-actions { justify-content: flex-end; flex-wrap: wrap; }
+
+.ms3-voile { position: fixed; inset: 0; background: rgba(15, 25, 22, .45); display: flex; justify-content: flex-end; z-index: 1000; }
+.ms3-panneau { width: min(30rem, 100%); height: 100%; overflow-y: auto; background: var(--blanc); padding: 1.5rem; display: grid; gap: 1rem; align-content: start; box-shadow: -8px 0 28px rgba(0, 0, 0, .18); }
+
+@media (max-width: 60rem) {
+    .ms3-pl-ligne { grid-template-columns: 1fr; }
+    .ms3-pl-actions { justify-content: flex-start; }
+}

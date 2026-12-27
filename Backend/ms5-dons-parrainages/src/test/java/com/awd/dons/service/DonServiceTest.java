@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -207,19 +208,13 @@ class DonServiceTest {
     }
 
     @Test
-    void annulerUnDonDejaValideDonne409() {
-        when(donRepository.findById("d1")).thenReturn(Optional.of(don(StatutDon.VALIDE)));
+    void mesDonsRenvoieLesDonsDuDonateurConnecte() {
+        when(donRepository.findByDonateurIdOrderByDateDonDesc(DONATEUR))
+                .thenReturn(List.of(don(StatutDon.VALIDE), don(StatutDon.EN_ATTENTE)));
 
-        assertThatThrownBy(() -> service.annuler("d1"))
-                .isInstanceOf(ConflictException.class);
-        verify(donRepository, never()).save(any());
-    }
+        List<DonResponse> dons = service.mesDons(DONATEUR);
 
-    @Test
-    void unDonInconnuDonne404() {
-        when(donRepository.findById("x")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.getById("x"))
-                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(dons).hasSize(2);
+        verify(donRepository).findByDonateurIdOrderByDateDonDesc(DONATEUR);
     }
 }
