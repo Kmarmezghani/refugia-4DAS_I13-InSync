@@ -14,6 +14,7 @@ public record DonResponse(
         LocalDateTime dateDon,
         String message,
         String paiementId,
-        String numeroRecu
+        String numeroRecu,
+        String donateurEmail
 ) {
 }
