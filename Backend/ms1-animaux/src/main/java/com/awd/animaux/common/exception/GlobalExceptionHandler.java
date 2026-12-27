@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -38,6 +39,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> interdit(AccessDeniedException e, HttpServletRequest req) {
         return reponse(HttpStatus.FORBIDDEN, "Accès refusé : rôle insuffisant", req);
+    }
+
+    /** Photo refusée (vide, mauvais format, pas une vraie image) : 400. */
+    @ExceptionHandler(FichierInvalideException.class)
+    public ResponseEntity<ErrorResponse> fichierInvalide(FichierInvalideException e, HttpServletRequest req) {
+        return reponse(HttpStatus.BAD_REQUEST, e.getMessage(), req);
+    }
+
+    /** Fichier plus gros que spring.servlet.multipart.max-file-size : 413. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> tropGros(MaxUploadSizeExceededException e, HttpServletRequest req) {
+        return reponse(HttpStatus.valueOf(413), "La photo dépasse 5 Mo", req);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

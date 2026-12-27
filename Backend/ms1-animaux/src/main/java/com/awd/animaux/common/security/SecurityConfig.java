@@ -19,7 +19,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * MS1 refuse tout appel sans token, même s'il ne passe pas par le Gateway.
- * Exceptions : le catalogue public (liste et détail d'un animal) et la documentation.
+ * Exceptions : le catalogue public (liste et détail d'un animal), les photos et la documentation.
  */
 @Configuration
 @EnableWebSecurity
@@ -40,6 +40,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/animaux/statistiques").authenticated()
                         // Catalogue public : liste et détail (appelé aussi par MS2 à MS6)
                         .requestMatchers(HttpMethod.GET, "/api/animaux", "/api/animaux/*").permitAll()
+                        // Photos envoyées depuis le PC : publiques (une balise <img> n'envoie pas de jeton)
+                        .requestMatchers(HttpMethod.GET, "/api/animaux/photos/fichiers/*").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesKeycloak())));

@@ -42,3 +42,6 @@ target/
 
 .env
 Backend/.env
+
+# Photos envoyees en local (MS1)
+Backend/ms1-animaux/photos/
