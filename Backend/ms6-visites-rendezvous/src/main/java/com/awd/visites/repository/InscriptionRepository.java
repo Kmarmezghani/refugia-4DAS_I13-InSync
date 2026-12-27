@@ -15,5 +15,7 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
 
     boolean existsByEvenementIdAndParticipantIdAndStatutIn(Long evenementId, String participantId, Collection<StatutInscription> statuts);
 
+    List<Inscription> findByParticipantIdAndStatutIn(String participantId, Collection<StatutInscription> statuts);
+
     Optional<Inscription> findFirstByEvenementIdAndStatutOrderByDateInscriptionAsc(Long evenementId, StatutInscription statut);
 }

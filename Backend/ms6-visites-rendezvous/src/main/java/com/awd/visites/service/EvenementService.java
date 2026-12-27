@@ -47,7 +47,7 @@ public class EvenementService {
     @Transactional
     public EvenementResponse annuler(Long id) {
         Evenement evenement = evenementRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Événement introuvable : " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cet événement n'existe plus"));
         if (evenement.getStatut() == StatutEvenement.ANNULE) {
             throw new ConflictException("Cet événement est déjà annulé");
         }
