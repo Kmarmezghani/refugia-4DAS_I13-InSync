@@ -1,0 +1,159 @@
+/* Styles des pages de MS6 (visites et événements).
+   Tous les noms commencent par « v- » pour ne pas se mélanger avec ceux des autres pages. */
+
+/* ---------- Bandeau du haut + onglets en forme de classeur ---------- */
+.v-hero { background: var(--principal); color: var(--blanc); padding: 3.25rem 1.25rem 0; }
+.v-hero :focus-visible { outline-color: var(--blanc); }
+.v-corps, .v-hero { font-variant-numeric: lining-nums; font-feature-settings: 'zero' 0; }
+.v-hero-in { max-width: 75.5rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.1rem 3rem; justify-items: start; align-items: end; }
+.v-hero-in > * { grid-column: 1; }
+.v-hero h1 { font-size: clamp(2.3rem, 6vw, 4.2rem); font-weight: 800; line-height: 1; }
+.v-hero p { font-size: 1.15rem; max-width: 46ch; }
+.v-hero-in > .v-prochaine { grid-column: 2; grid-row: 1 / 3; justify-self: end; align-self: center; }
+.v-hero-in > .v-onglets { grid-column: 1 / -1; }
+.v-prochaine { display: grid; gap: .1rem; padding: 1.1rem 1.6rem 1.25rem; border-radius: 14px; background: var(--vert-fonce); font-size: 1rem !important; }
+.v-prochaine strong { font: 750 1.7rem/1.15 var(--titre); color: #ffbf93; max-width: 12ch; }
+.v-petit { padding-top: 2.5rem; }
+.v-petit .v-hero-in { padding-bottom: 2rem; }
+.v-petit .v-onglets { margin-bottom: -2rem; }   /* les onglets touchent le bas du bandeau */
+.v-petit h1 { font-size: clamp(2rem, 5vw, 3rem); max-width: none; }
+
+.v-onglets { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: 1.75rem; }
+.v-onglets button { font: 650 1.05rem/1.2 var(--texte); padding: .8rem 1.35rem; border: 0; border-radius: 12px 12px 0 0; background: var(--vert-fonce); color: #cfe4de; cursor: pointer; }
+.v-onglets button:hover { color: var(--blanc); }
+.v-onglets button[aria-pressed='true'] { background: var(--blanc); color: var(--principal); }
+
+.v-corps { display: grid; gap: 2.25rem; padding-top: 2.5rem; }
+.v-corps h2 { color: var(--encre); }
+
+/* ---------- Réserver une visite ---------- */
+.v-reservation { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 2.5rem 3rem; align-items: start; }
+.v-etapes { display: grid; gap: 2.5rem; min-width: 0; }
+.v-etape { display: grid; gap: 1rem; align-content: start; }
+
+/* Les animaux : leur photo dans la maison du logo */
+.v-animaux { display: flex; flex-wrap: wrap; gap: 1.25rem 1.5rem; }
+.v-animal { position: relative; display: grid; justify-items: center; gap: .15rem; width: 6.6rem; cursor: pointer; text-align: center; }
+.v-animal input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.v-halo { display: grid; place-items: center; width: 6.4rem; aspect-ratio: 100 / 97; margin-bottom: .3rem; -webkit-mask: url('/maison.svg') center / 100% 100% no-repeat; mask: url('/maison.svg') center / 100% 100% no-repeat; transition: background .15s; }
+.v-halo .maison { width: 5.7rem; transition: transform .15s; }
+.v-animal:hover .maison { transform: translateY(-3px); }
+.v-animal:has(input:checked) .v-halo { background: var(--accent); }
+.v-animal b { font: 650 1.1rem var(--titre); }
+.v-animal small { color: var(--encre-douce); }
+.v-animal:has(input:checked) b::after { content: ' ✓'; color: var(--orange-texte); }
+.v-animal:has(input:focus-visible) b { outline: 3px solid var(--principal); outline-offset: 3px; border-radius: 3px; }
+
+/* Les jours : une petite maison par jour */
+.v-jours { display: flex; gap: .9rem; overflow-x: auto; padding: .4rem .25rem 1rem; scroll-snap-type: x proximity; }
+.v-jour { flex: none; scroll-snap-align: start; display: grid; justify-items: center; gap: .4rem; padding: .2rem; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.v-jour .note { font-size: .92rem; }
+.v-toit { display: grid; align-content: center; justify-items: center; gap: .1rem; width: 6.4rem; aspect-ratio: 100 / 97; padding-top: 1.5rem; background: var(--brume); line-height: 1; transition: background .15s, color .15s; -webkit-mask: url('/maison.svg') center / 100% 100% no-repeat; mask: url('/maison.svg') center / 100% 100% no-repeat; }
+.v-toit small { font-size: .95rem; font-weight: 600; }
+.v-toit b { font: 800 2.3rem/1 var(--titre); }
+.v-jour:hover .v-toit { background: #d3e9e2; }
+.v-jour[aria-pressed='true'] .v-toit { background: var(--principal); color: var(--blanc); }
+.v-jour[aria-pressed='true'] .note { color: var(--encre); font-weight: 650; }
+
+/* Les heures */
+.v-heures { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .8rem; }
+.v-heure { display: grid; gap: .3rem; justify-items: start; padding: .85rem 1rem; border: 2px solid var(--trait); border-radius: 10px; background: var(--blanc); font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.v-heure b { font: 750 1.55rem/1 var(--titre); }
+.v-heure:hover { border-color: var(--principal); }
+.v-heure[aria-pressed='true'] { background: var(--principal); border-color: var(--principal); color: var(--blanc); }
+.v-heure[aria-pressed='true'] .note { color: #cfe4de; }
+
+/* Les places : un rond par place, plein quand elle est libre */
+.v-places { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .2rem; font-size: .95rem; }
+.v-places i { width: .75rem; height: .75rem; border-radius: 50%; border: 2px solid currentColor; opacity: .55; }
+.v-places i.libre { background: var(--accent); border-color: var(--accent); opacity: 1; }
+
+/* La carte « Ma visite » qui se remplit au fur et à mesure */
+.v-carte { position: sticky; top: 1.5rem; display: grid; gap: 1.25rem; padding: 1.5rem; border-radius: 14px; background: var(--brume); }
+.v-carte-tete { display: flex; align-items: center; gap: 1.1rem; }
+.v-carte-tete .maison { width: 6.8rem; background: var(--blanc); }
+.v-carte dl { display: grid; gap: .7rem; margin: 0; }
+.v-carte dl div { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .7rem; border-bottom: 2px dashed #a9c3bb; }
+.v-carte dt { color: var(--encre-douce); }
+.v-carte dd { margin: 0; font: 650 1.05rem var(--titre); text-align: right; }
+.v-carte .bouton { text-align: center; }
+.v-ok { display: grid; gap: 1rem; justify-items: start; color: var(--reussite); }
+.v-ok h2, .v-ok p { color: var(--encre); }
+.v-ok path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: v-trace .5s .1s ease-out forwards; }
+@keyframes v-trace { to { stroke-dashoffset: 0; } }
+
+/* ---------- Événements ---------- */
+.v-evts { display: grid; gap: 1.25rem; }
+.v-evt { display: grid; grid-template-columns: 6rem minmax(0, 1fr) minmax(11rem, auto); gap: 1.25rem 2rem; align-items: start; padding: 1.5rem; border-radius: 14px; background: var(--brume); }
+.v-evt.annule { opacity: .65; }
+.v-evt-date { display: grid; justify-items: center; gap: .15rem; padding: .8rem .4rem .9rem; border-radius: 10px; background: var(--principal); color: var(--blanc); line-height: 1; text-align: center; }
+.v-evt-date small { font-size: .95rem; font-weight: 600; }
+.v-evt-date b { font: 800 2.7rem/1 var(--titre); }
+.v-evt-date span { font-size: .98rem; }
+.v-evt-corps { display: grid; gap: .45rem; justify-items: start; }
+.v-evt-corps h2 { font-size: 1.7rem; }
+.v-evt-cote { display: grid; gap: .8rem; justify-items: end; align-content: start; text-align: right; }
+
+.v-pastille { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-weight: 600; font-size: .95rem; background: var(--brume); color: var(--encre); }
+.v-pastille.adoption { background: #ffe3cf; color: var(--orange-texte); }
+.v-pastille.atelier { background: #d3e9e2; color: var(--vert-fonce); }
+.v-pastille.confirmee { background: #dff3e8; color: var(--reussite); }
+.v-pastille.annulee { background: #fcebee; color: var(--rouge); }
+.v-pastille.effectuee { background: #e4ebe9; color: var(--encre-douce); }
+
+/* ---------- Mes visites ---------- */
+.v-visites > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem 1.75rem; align-items: center; padding: 1.4rem 0; border-bottom: 1px solid var(--trait); }
+.v-visite .maison { width: 5.6rem; }
+.v-visite.annulee .maison, .v-visite.effectuee .maison { filter: grayscale(1); opacity: .6; }
+.v-visite-corps { display: grid; gap: .35rem; justify-items: start; min-width: 0; }
+.v-visite-corps h3 { font-size: 1.45rem; }
+.v-quand { font-size: 1.1rem; }
+.v-quand strong { text-transform: none; }
+.v-etat { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.v-delai { font-weight: 650; color: var(--orange-texte); }
+.v-visite-action { justify-self: end; }
+section[aria-labelledby] > h2 { margin-bottom: .25rem; }
+
+/* ---------- Gestion (personnel) ---------- */
+.v-gestion .formulaire { padding: 1.5rem; border-radius: 14px; background: var(--brume); max-width: 44rem; }
+.v-gestion .formulaire fieldset { border-top-color: var(--accent); }
+.v-jour-titre { margin-top: 1.5rem; }
+.v-jour-titre::first-letter { text-transform: uppercase; }
+.v-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin-top: .75rem; }
+.v-grille > li { display: grid; gap: .35rem; justify-items: start; padding: 1rem 1.1rem; border: 2px solid var(--trait); border-radius: 10px; background: var(--blanc); }
+.v-heure-grosse { font: 750 1.3rem var(--titre); }
+.v-liste-evt > li, .v-liste-visites > li { display: grid; gap: .5rem; justify-items: start; padding: 1.4rem 0; border-bottom: 1px solid var(--trait); }
+.v-liste-evt h2, .v-liste-visites h2 { margin: 0; }
+.v-champ-motif { display: grid; gap: .35rem; font-weight: 600; flex-basis: 100%; max-width: 28rem; }
+.v-champ-motif input { font-weight: 400; }
+.v-inscrits { display: grid; gap: .6rem; width: 100%; max-width: 40rem; padding: 1rem; background: var(--brume); border-radius: 10px; }
+.v-inscrits li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.v-inscrits li .bouton { margin-left: auto; padding: .35rem .8rem; }
+
+/* ---------- Téléphone ---------- */
+@media (max-width: 60rem) {
+  .v-reservation { grid-template-columns: minmax(0, 1fr); }
+  .v-carte { position: static; }
+}
+@media (max-width: 50rem) {
+  .v-hero-in { grid-template-columns: minmax(0, 1fr); }
+  .v-hero-in > .v-prochaine { grid-column: 1; grid-row: auto; justify-self: start; }
+  .v-prochaine strong { max-width: none; font-size: 1.35rem; }
+}
+@media (max-width: 40rem) {
+  .v-animaux { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .5rem; margin-inline: -1.25rem; padding-inline: 1.25rem; }
+  .v-animal { flex: none; }
+  .v-hero { padding-top: 2.25rem; }
+  .v-onglets button { padding: .7rem 1rem; font-size: 1rem; }
+  .v-evt { grid-template-columns: minmax(0, 1fr); }
+  .v-evt-date { grid-auto-flow: column; justify-content: start; gap: .6rem; width: fit-content; padding: .5rem .9rem; }
+  .v-evt-date b { font-size: 1.9rem; }
+  .v-evt-cote { justify-items: start; text-align: left; }
+  .v-visites > li { grid-template-columns: auto minmax(0, 1fr); }
+  .v-visite-action { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-ok path { animation: none; stroke-dashoffset: 0; }
+  .v-halo .maison, .v-heure, .v-toit { transition: none; }
+}

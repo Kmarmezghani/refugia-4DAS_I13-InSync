@@ -20,7 +20,8 @@ public class InscriptionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('PERSONNEL') or #request.participantId() == authentication.name")
+    // Seul le participant s'inscrit lui-meme : le personnel ne s'inscrit pas aux evenements.
+    @PreAuthorize("!hasRole('PERSONNEL') and #request.participantId() == authentication.name")
     public InscriptionResponse inscrire(@PathVariable Long evenementId,
                                         @Valid @RequestBody InscriptionRequest request) {
         return inscriptionService.inscrire(evenementId, request);
