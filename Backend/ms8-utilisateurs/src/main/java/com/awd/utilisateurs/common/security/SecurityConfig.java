@@ -27,7 +27,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Value("${ms4.mail.cle:}")
+    @Value("${notifications.service-key:}")
     private String cleCourriel;
 
     @Bean
@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/actuator/health/**", "/actuator/info", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/utilisateurs/inscription").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/internal/ms4/preference-email").access((identite, contexte) -> {
+                        .requestMatchers("/internal/ms4/preference-email").access((identite, contexte) -> {
                             String cle = contexte.getRequest().getHeader("X-MS4-Mail-Key");
                             return new AuthorizationDecision(cleCourriel.length() >= 32 && cle != null
                                     && MessageDigest.isEqual(cleCourriel.getBytes(StandardCharsets.UTF_8),

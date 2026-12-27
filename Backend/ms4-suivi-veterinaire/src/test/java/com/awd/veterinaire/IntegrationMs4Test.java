@@ -49,8 +49,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:integration_ms4;MODE=MySQL;DATABASE_TO_LOWER=TRUE",
-        "ms4.mail.compte=veto-test"})
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:integration_ms4;MODE=MySQL;DATABASE_TO_LOWER=TRUE")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 class IntegrationMs4Test {
@@ -164,7 +163,7 @@ class IntegrationMs4Test {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
-    void seulLeCompteConfigureEstAssocieAuxSoins() throws Exception {
+    void chaqueSoinConserveLeCompteQuiLaEnregistre() throws Exception {
         var jour = LocalDate.now();
         var dossier = dossiers.save(new DossierMedical(73L, "VET-0073", jour));
         for (String compte : List.of("veto-test", "autre")) {
@@ -185,7 +184,7 @@ class IntegrationMs4Test {
             var messages = jdbc.queryForList("select enveloppe from evenement_veterinaire where event_type=? order by id",
                     String.class, type);
             assertThat(messages.stream().filter(s -> s.contains("veto-test")).count()).isEqualTo(1);
-            assertThat(messages).noneMatch(s -> s.contains("autre"));
+            assertThat(messages.stream().filter(s -> s.contains("autre")).count()).isEqualTo(1);
         }
     }
 

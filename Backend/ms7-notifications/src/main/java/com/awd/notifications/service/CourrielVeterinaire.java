@@ -16,33 +16,30 @@ import java.time.Duration;
 @Service
 public class CourrielVeterinaire {
     private final EmailService mail;
-    private final String compte;
-    private final String adresse;
     private final String cle;
     private final String ms8;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
 
-    public CourrielVeterinaire(EmailService mail, @Value("${ms4.mail.compte:}") String compte,
-            @Value("${ms4.mail.adresse:}") String adresse, @Value("${ms4.mail.cle:}") String cle,
-            @Value("${ms4.mail.ms8:http://localhost:8090}") String ms8) {
+    public CourrielVeterinaire(EmailService mail, @Value("${notifications.service-key:}") String cle,
+            @Value("${notifications.ms8:http://localhost:8090}") String ms8) {
         this.mail = mail;
-        this.compte = compte.trim();
-        this.adresse = adresse.trim();
         this.cle = cle;
         this.ms8 = ms8;
     }
 
     // Le message RabbitMQ ne peut choisir ni l'adresse ni le contenu du courriel.
     void envoyer(String type, EventEnvelope evenement) {
-        if (compte.isBlank() || cle.length() < 32 || !adresse.matches("[^\\s,;<>@]+@[^\\s,;<>@]+")
-                || !type.equals(evenement.eventType()) || evenement.data() == null
-                || !compte.equals(evenement.data().get("responsableId"))) return;
+        if (cle.length() < 32 || !type.equals(evenement.eventType()) || evenement.data() == null
+                || !(evenement.data().get("responsableId") instanceof String compte)
+                || compte.isBlank()) return;
         try {
             var requete = HttpRequest.newBuilder(URI.create(ms8 + "/internal/ms4/preference-email"))
                     .timeout(Duration.ofSeconds(3)).header("X-MS4-Mail-Key", cle)
-                    .header("X-MS4-Account", compte).header("X-MS4-Address", adresse).GET().build();
+                    .header("X-MS4-Account", compte).GET().build();
             var reponse = client.send(requete, HttpResponse.BodyHandlers.ofString());
-            if (reponse.statusCode() != 200 || !"true".equals(reponse.body())) return;
+            if (reponse.statusCode() != 200) return;
+            String adresse = reponse.body();
+            if (!adresse.matches("[^\\s,;<>@]+@[^\\s,;<>@]+")) return;
             switch (type) {
                 case "consultation.enregistree" -> mail.envoyer(adresse, "Refugia · Nouvelle consultation",
                         "Votre consultation a été enregistrée. Retrouvez le dossier dans Refugia.");

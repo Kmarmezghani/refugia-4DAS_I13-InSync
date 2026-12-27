@@ -6,27 +6,24 @@ Service Spring Boot 3.5 pour le suivi vétérinaire de Refugia. L'application ut
 
 Les personnes autorisées à saisir des soins peuvent corriger leurs détails depuis le dossier. La modification d’un traitement conserve son statut. Seul un compte ADMIN peut annuler un soin, avec un motif obligatoire. Le soin est retiré des listes, du PDF et des statistiques. La base conserve l’entrée et la trace de l’annulation dans `annulation_soin`. L’annulation d’une vaccination arrête ses prochains rappels et retire les rappels encore en attente dans MS4 qui sont liés à cette vaccination.
 
-## Courriels vétérinaires locaux
+## Courriels vétérinaires
 
-Les notifications du personnel restent visibles dans Refugia. Les courriels sont désactivés par défaut.
-Pour activer un seul compte, vérifier les préférences dans **Mon compte**, les paramètres SMTP
-`MAIL_USERNAME` et `MAIL_PASSWORD` dans `Backend/.env` et le démarrage de PostgreSQL.
-Depuis `Backend`, exécuter une fois le script puis reconstruire les services concernés.
+MS4 associe chaque nouvelle consultation et vaccination au compte Keycloak qui l’enregistre.
+Le rappel est destiné à ce même compte, même après déconnexion. Les rappels passent à 8 h
+(heure du serveur) par défaut pour les échéances du jour à J+7 inclus. Les anciennes
+vaccinations sans responsable continuent à générer uniquement la notification interne.
+
+MS7 demande à MS8 l’adresse actuelle du compte actif au moment de l’envoi.
+Chaque utilisateur gère ses courriels dans **Mon compte**. En cas d’indisponibilité de MS8
+ou du serveur SMTP, la notification interne reste disponible et le courriel ne fait pas
+l’objet d’une nouvelle tentative.
+
+Depuis `Backend`, renseigner les paramètres SMTP communs `MAIL_USERNAME` et `MAIL_PASSWORD`
+dans `.env`. Docker Compose génère automatiquement la clé interne partagée par MS7 et MS8.
 
 ```bash
-node ms4-suivi-veterinaire/database/activer-courriels.mjs
-docker compose --parallel 1 up -d --build --no-deps ms8-utilisateurs ms7-notifications ms4-suivi-veterinaire
+docker compose up -d --build ms8-utilisateurs ms7-notifications ms4-suivi-veterinaire
 ```
-
-Le script ajoute l’identifiant Keycloak, l’adresse du compte et une clé aléatoire dans le fichier
-local ignoré par Git. Ne jamais partager ce fichier. MS4 associe uniquement les nouvelles consultations
-et vaccinations saisies par ce compte. Les rappels passent à 8 h (heure du serveur) par défaut,
-pour les échéances du jour à J+7 inclus. Les anciennes vaccinations restent sans destinataire.
-
-MS7 vérifie auprès de MS8 que le compte est actif, que son adresse correspond et que les courriels
-sont autorisés. En cas d’indisponibilité de MS8 ou du serveur SMTP, la notification interne reste
-disponible et le courriel ne fait pas l’objet d’une nouvelle tentative. Pour désactiver uniquement
-cette intégration, retirer les trois lignes `MS4_MAIL_*` du fichier local et recréer les trois services.
 
 ## Tests
 

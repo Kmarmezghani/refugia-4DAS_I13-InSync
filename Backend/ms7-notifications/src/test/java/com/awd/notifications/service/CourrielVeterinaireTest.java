@@ -29,15 +29,20 @@ class CourrielVeterinaireTest {
         serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         serveur.createContext("/internal/ms4/preference-email", e -> {
             var h = e.getRequestHeaders();
-            boolean ok = accepte && cle.equals(h.getFirst("X-MS4-Mail-Key"))
-                    && adresse.equals(h.getFirst("X-MS4-Address")) && "vet".equals(h.getFirst("X-MS4-Account"));
-            byte[] corps = Boolean.toString(ok).getBytes();
+            var comptes = Map.of("vet", adresse, "vet2", "second@example.org");
+            String email = comptes.get(h.getFirst("X-MS4-Account"));
+            if (!accepte || !cle.equals(h.getFirst("X-MS4-Mail-Key")) || email == null) {
+                e.sendResponseHeaders(204, -1);
+                e.close();
+                return;
+            }
+            byte[] corps = email.getBytes();
             e.sendResponseHeaders(200, corps.length);
             try (var sortie = e.getResponseBody()) { sortie.write(corps); }
         });
         serveur.start();
         when(depot.save(any(Notification.class))).thenAnswer(i -> i.getArgument(0));
-        service = new NotificationService(depot, mail, new CourrielVeterinaire(mail, "vet", adresse, cle,
+        service = new NotificationService(depot, mail, new CourrielVeterinaire(mail, cle,
                 "http://127.0.0.1:" + serveur.getAddress().getPort()));
     }
 
@@ -60,7 +65,7 @@ class CourrielVeterinaireTest {
     }
 
     @Test
-    void aucunEnvoiPourUnAutreCompteOuSansConsentement() {
+    void aucunEnvoiPourUnCompteInconnuOuSansConsentement() {
         String type = "vaccination.rappel";
         service.traiter(type, evenement(type, "autre"));
         service.traiter(type, new EventEnvelope("ancien", type, null, Map.of()));
@@ -68,6 +73,15 @@ class CourrielVeterinaireTest {
         accepte = false;
         assertEquals(1, service.traiter(type, evenement(type, "vet")).size());
         verifyNoInteractions(mail);
+    }
+
+    @Test
+    void chaqueCompteRecoitSonPropreCourriel() {
+        service.traiter("consultation.enregistree", evenement("consultation.enregistree", "vet"));
+        service.traiter("vaccination.rappel", evenement("vaccination.rappel", "vet2"));
+        verify(mail).envoyer(eq(adresse), contains("consultation"), anyString());
+        verify(mail).envoyer(eq("second@example.org"), contains("vaccination"), anyString());
+        verifyNoMoreInteractions(mail);
     }
 
     @Test
