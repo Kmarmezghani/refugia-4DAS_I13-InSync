@@ -28,10 +28,14 @@ public class StatistiquesController {
         // Comme dans Vaccination.calculerStatut, le jour du rappel est inclus.
         return jdbc.queryForObject("""
                 SELECT (SELECT COUNT(*) FROM dossier_medical),
-                       (SELECT COUNT(*) FROM consultation),
-                       (SELECT COUNT(*) FROM traitement WHERE statut = 'EN_COURS'),
-                       (SELECT COUNT(*) FROM vaccination WHERE date_rappel BETWEEN ? AND ?),
-                       (SELECT COUNT(*) FROM vaccination WHERE date_rappel < ?)
+                       (SELECT COUNT(*) FROM consultation c WHERE NOT EXISTS (
+                           SELECT 1 FROM annulation_soin a WHERE a.type_soin = 'consultations' AND a.soin_id = c.id)),
+                       (SELECT COUNT(*) FROM traitement t WHERE statut = 'EN_COURS' AND NOT EXISTS (
+                           SELECT 1 FROM annulation_soin a WHERE a.type_soin = 'treatments' AND a.soin_id = t.id)),
+                       (SELECT COUNT(*) FROM vaccination v WHERE date_rappel BETWEEN ? AND ? AND NOT EXISTS (
+                           SELECT 1 FROM annulation_soin a WHERE a.type_soin = 'vaccinations' AND a.soin_id = v.id)),
+                       (SELECT COUNT(*) FROM vaccination v WHERE date_rappel < ? AND NOT EXISTS (
+                           SELECT 1 FROM annulation_soin a WHERE a.type_soin = 'vaccinations' AND a.soin_id = v.id))
                 """, (rs, n) -> new Bilan(rs.getLong(1), rs.getLong(2), rs.getLong(3),
                 rs.getLong(4), rs.getLong(5)), jour, jour.plusDays(Vaccination.JOURS_AVANT_RAPPEL), jour);
     }

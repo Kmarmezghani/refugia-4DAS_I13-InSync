@@ -4,6 +4,15 @@ CREATE TABLE IF NOT EXISTS evenement_veterinaire (
     enveloppe LONGTEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS annulation_soin (
+    type_soin VARCHAR(20) NOT NULL,
+    soin_id BIGINT NOT NULL,
+    auteur VARCHAR(255) NOT NULL,
+    motif VARCHAR(500) NOT NULL,
+    annule_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (type_soin, soin_id)
+);
+
 CREATE TABLE IF NOT EXISTS dossier_medical (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     animal_id BIGINT NOT NULL UNIQUE,
@@ -37,6 +46,20 @@ CREATE TABLE IF NOT EXISTS vaccination (
     statut VARCHAR(255) NOT NULL CHECK (statut IN ('A_JOUR', 'A_RAPPELER', 'EN_RETARD')),
     INDEX idx_vaccination_historique (dossier_id, date_vaccination DESC, id DESC),
     INDEX idx_vaccination_rappel (date_rappel, id)
+);
+
+CREATE TABLE IF NOT EXISTS responsable_rappel (
+    vaccination_id BIGINT PRIMARY KEY,
+    responsable_id VARCHAR(255) NOT NULL,
+    FOREIGN KEY (vaccination_id) REFERENCES vaccination(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS rappel_en_attente (
+    evenement_id BIGINT PRIMARY KEY,
+    vaccination_id BIGINT NOT NULL,
+    FOREIGN KEY (evenement_id) REFERENCES evenement_veterinaire(id) ON DELETE CASCADE,
+    FOREIGN KEY (vaccination_id) REFERENCES vaccination(id),
+    INDEX idx_rappel_en_attente_vaccination (vaccination_id)
 );
 
 CREATE TABLE IF NOT EXISTS traitement (

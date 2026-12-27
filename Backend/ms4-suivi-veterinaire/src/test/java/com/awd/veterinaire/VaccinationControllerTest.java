@@ -133,7 +133,7 @@ class VaccinationControllerTest {
                 .andExpect(jsonPath("$.rappelPublie").value(true));
         rappels.verifierRappels();
         assertThat(events.stream(RappelVaccination.class))
-                .containsExactly(new RappelVaccination(13L, "Rage", LocalDate.of(2026, 11, 25)));
+                .containsExactly(new RappelVaccination(13L, "Rage", LocalDate.of(2026, 11, 25), null, id));
 
         corriger(id, """
                 {"dateRappel":"2026-11-26"}
