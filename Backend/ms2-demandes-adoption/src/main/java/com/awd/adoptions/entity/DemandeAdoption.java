@@ -33,6 +33,9 @@ public class DemandeAdoption {
     private ScoreCompatibilite score;
     private String clientEmail;
 
+    private String animalNom;
+    private String animalEspece;
+
     @PrePersist
     void onCreate() {
         if (statut == null) statut = StatutDemande.EN_ATTENTE;
