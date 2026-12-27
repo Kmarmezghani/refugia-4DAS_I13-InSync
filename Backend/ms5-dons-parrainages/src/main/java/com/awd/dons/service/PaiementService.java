@@ -39,9 +39,9 @@ public class PaiementService {
 
     public RecuResponse getRecuDuPaiement(String paiementId) {
         Paiement paiement = paiementRepository.findById(paiementId)
-                .orElseThrow(() -> new ResourceNotFoundException("Paiement " + paiementId + " introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Ce paiement est introuvable"));
         if (paiement.getRecu() == null) {
-            throw new ResourceNotFoundException("Aucun reçu pour le paiement " + paiementId);
+            throw new ResourceNotFoundException("Aucun reçu pour ce paiement " );
         }
 
         String donateurId = null;        if (paiement.getDonId() != null) {

@@ -92,7 +92,7 @@ function DonGere({ don, nomAnimal, apresAnnulation }) {
             <div className="ligne-don">
                 <div>
                     <h3>{don.animalId == null ? 'Don au refuge' : `Don pour ${nomAnimal(don.animalId)}`}</h3>
-                    <p className="note">{dateEnFrancais(don.dateDon)} · donateur {String(don.donateurId).slice(0, 8)}…</p>
+                   <p className="note">{dateEnFrancais(don.dateDon)}{don.donateurEmail ? ` · ${don.donateurEmail}` : ''}</p>
                     {don.message && <p className="note">« {don.message} »</p>}
                     {don.numeroRecu && <p className="note">Reçu n° {don.numeroRecu}</p>}
                 </div>

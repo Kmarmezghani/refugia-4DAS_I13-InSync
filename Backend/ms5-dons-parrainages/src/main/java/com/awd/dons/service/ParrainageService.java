@@ -41,11 +41,11 @@ public class ParrainageService {
         AnimalDTO animal = getAnimalOrThrow(req.animalId());
 
         if ("ADOPTE".equals(animal.statut())) {
-            throw new ConflictException("L'animal " + animal.id() + " est déjà adopté, il ne peut pas être parrainé");
+            throw new ConflictException("Cet animal est déjà adopté, il ne peut pas être parrainé");
         }
 
         if (parrainageRepository.existsByDonateurIdAndAnimalIdAndStatutIn(donateurId, req.animalId(), EN_COURS)) {
-            throw new ConflictException("Ce donateur parraine déjà l'animal " + req.animalId());
+            throw new ConflictException("Ce donateur parraine déjà cet animal");
         }
 
         Parrainage p = new Parrainage();
@@ -84,7 +84,7 @@ public class ParrainageService {
         StatutParrainage nouveau = req.statut();
 
         if (actuel == StatutParrainage.TERMINE) {
-            throw new ConflictException("Le parrainage " + id + " est déjà terminé");
+            throw new ConflictException("Ce parrainage est déjà terminé");
         }
         if (actuel == nouveau) {
             throw new ConflictException("Le parrainage est déjà au statut " + actuel);
@@ -154,14 +154,14 @@ public class ParrainageService {
 
     private Parrainage getEntity(String id) {
         return parrainageRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Parrainage " + id + " introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Ce parrainage est introuvable"));
     }
 
     private AnimalDTO getAnimalOrThrow(Long animalId) {
         try {
             return animalClient.findById(animalId);
         } catch (FeignException.NotFound e) {
-            throw new ResourceNotFoundException("Animal " + animalId + " introuvable dans MS1");
+            throw new ResourceNotFoundException("Cet animal est introuvable");
         }
     }
 }
