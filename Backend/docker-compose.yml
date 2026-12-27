@@ -144,6 +144,7 @@ services:
       - EUREKA_INSTANCE_HOSTNAME=ms1-animaux
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - REFUGIA_PHOTOS_DOSSIER=/data/photos
+      - MAIL_PERSONNEL=${MAIL_PERSONNEL:-}
 
   # ---------- MySQL (bases distinctes pour MS2, MS3 et MS4) ----------
   mysql:

@@ -23,6 +23,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class NotificationService {
 
+    /** destinataireId des e-mails envoyés à la boîte du refuge (pas un compte Keycloak). */
+    private static final String BOITE_PERSONNEL = "boite-personnel";
+
     private final NotificationRepository repository;
     private final EmailService emailService;
     private final CourrielVeterinaire courrielVeterinaire;
@@ -62,11 +65,30 @@ public class NotificationService {
     private List<Notification> construire(String cle, EventEnvelope e, Map<String, Object> d) {
         List<Notification> l = new ArrayList<>();
         switch (cle) {
-            case "animal.cree" -> l.add(personnel(e, "Nouvel animal enregistré",
-                    "Nouvel animal : " + s(d, "nom") + " (" + s(d, "espece") + ")."));
+            // ----- MS1 Animaux : notification interne au personnel + e-mail à la boîte du refuge -----
+            case "animal.cree" -> {
+                l.add(personnel(e, "Nouvel animal enregistré",
+                        "Nouvel animal : " + s(d, "nom") + " (" + s(d, "espece") + ")."));
+                emailPersonnel(l, e, d, "Refugia : nouvel animal au refuge (" + s(d, "nom") + ")",
+                        "Bonjour,\n\nUn nouvel animal vient d'être enregistré au refuge :\n"
+                                + "- Nom : " + s(d, "nom") + "\n"
+                                + "- Espèce : " + s(d, "espece") + "\n"
+                                + "- Statut : " + s(d, "statut") + "\n"
+                                + "- Numéro : " + s(d, "animalId") + "\n\n"
+                                + "L'équipe Refugia");
+            }
 
-            case "animal.statut.modifie" -> l.add(personnel(e, "Changement de statut d'un animal",
-                    "Animal n°" + s(d, "animalId") + " : " + s(d, "ancienStatut") + " -> " + s(d, "nouveauStatut") + "."));
+            case "animal.statut.modifie" -> {
+                l.add(personnel(e, "Changement de statut d'un animal",
+                        nomOuNumero(d) + " : " + s(d, "ancienStatut") + " -> " + s(d, "nouveauStatut") + "."));
+                emailPersonnel(l, e, d, "Refugia : " + nomOuNumero(d) + " est passé à " + s(d, "nouveauStatut"),
+                        "Bonjour,\n\nLe statut d'un animal du refuge a changé :\n"
+                                + "- Animal : " + nomOuNumero(d) + " (n°" + s(d, "animalId") + ")\n"
+                                + "- Ancien statut : " + s(d, "ancienStatut") + "\n"
+                                + "- Nouveau statut : " + s(d, "nouveauStatut") + "\n"
+                                + "- Origine : " + s(d, "origine") + "\n\n"
+                                + "L'équipe Refugia");
+            }
 
             case "demande.creee" -> l.add(email(e, s(d, "clientId"), opt(d, "clientEmail"),
                     "Demande d'adoption reçue",
@@ -207,6 +229,24 @@ public class NotificationService {
         n.setDestinataireId(destinataireId);
         n.setDestinataireEmail(destinataireEmail);
         return n;
+    }
+
+    /**
+     * E-mail à la boîte du refuge, seulement si l'événement contient "personnelEmail"
+     * (adresse configurée dans MS1). Sans adresse : pas de notification EMAIL, donc pas d'ECHEC inutile.
+     */
+    private void emailPersonnel(List<Notification> l, EventEnvelope e, Map<String, Object> d,
+                                String titre, String message) {
+        String adresse = opt(d, "personnelEmail");
+        if (adresse != null) {
+            l.add(email(e, BOITE_PERSONNEL, adresse, titre, message));
+        }
+    }
+
+    /** Nom de l'animal s'il est fourni, sinon son numéro (anciens événements). */
+    private String nomOuNumero(Map<String, Object> d) {
+        String nom = opt(d, "nom");
+        return nom != null ? nom : "Animal n°" + s(d, "animalId");
     }
 
     private Notification base(EventEnvelope e, Canal canal, String titre, String message) {
