@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.event.ApplicationEvents;
@@ -34,8 +35,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:veterinaire_vaccination_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:veterinaire_vaccination_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE")
 @AutoConfigureMockMvc
+@WithMockUser(authorities = {"ROLE_PERSONNEL", "GROUPE_VETERINAIRE"})
 @ActiveProfiles({"test", "dev"})
 @RecordApplicationEvents
 class VaccinationControllerTest {
@@ -165,6 +167,28 @@ class VaccinationControllerTest {
         mockMvc.perform(get("/api/vet/records/999/vaccinations")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/vet/vaccinations/reminders").param("beforeDate", "25/11/2026"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void bilanCompteLesRappelsDuJourAJourPlusSeptInclus() throws Exception {
+        Long id = creerDossier(77L);
+        for (String date : new String[]{"2026-11-24", "2026-11-25", "2026-12-02", "2026-12-03"}) {
+            enregistrer(id, date).andExpect(status().isCreated());
+        }
+        mockMvc.perform(get("/api/vet/vaccinations/reminders"))
+                .andExpect(jsonPath("$[0].animalId").value(77));
+        mockMvc.perform(get("/api/vet/statistics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dossiers").value((int) dossiers.count()))
+                .andExpect(jsonPath("$.rappelsProches").value(2))
+                .andExpect(jsonPath("$.rappelsEnRetard").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENT")
+    void bilanInterditAuxClients() throws Exception {
+        mockMvc.perform(get("/api/vet/statistics")).andExpect(status().isForbidden());
     }
 
     private Long creerDossier(Long animalId) {

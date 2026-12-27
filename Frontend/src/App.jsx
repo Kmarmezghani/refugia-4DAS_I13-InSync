@@ -14,6 +14,7 @@ import Statistiques from './pages/ms1-animaux/Statistiques.jsx'
 import MesDemandes from './pages/ms2-adoptions/MesDemandes.jsx'
 import MonProfil from './pages/ms2-adoptions/MonProfil.jsx'
 import GestionDemandes from './pages/ms2-adoptions/GestionDemandes.jsx'
+import SuiviVeterinaire from './pages/ms4-veterinaire/SuiviVeterinaire.jsx'
 import MesNotifications from './pages/ms7-notifications/MesNotifications.jsx'
 import Inscription from './pages/ms8-utilisateurs/Inscription.jsx'
 import MonCompte from './pages/ms8-utilisateurs/MonCompte.jsx'
@@ -22,6 +23,13 @@ import Dons from './pages/ms5-dons/Dons.jsx'
 import GestionDons from './pages/ms5-dons/GestionDons.jsx'
 import GestionParrainages from './pages/ms5-dons/GestionParrainages.jsx'
 import StatistiquesDons from './pages/ms5-dons/StatistiquesDons.jsx'
+import Familles from './pages/ms3-familles/Familles.jsx'
+import MaFamille from './pages/ms3-familles/MaFamille.jsx'
+import GestionPlacements from './pages/ms3-familles/GestionPlacements.jsx'
+import Visites from './pages/ms6-visites/Visites.jsx'
+import MesVisites from './pages/ms6-visites/MesVisites.jsx'
+import GestionVisites from './pages/ms6-visites/GestionVisites.jsx'
+
 
 export default function App() {
     return (
@@ -41,6 +49,11 @@ export default function App() {
                 <Route path="/mon-profil" element={<Protege role="CLIENT"><MonProfil /></Protege>} />
                 <Route path="/gestion/demandes" element={<Protege role="PERSONNEL"><GestionDemandes /></Protege>} />
 
+                {/* MS3 Familles d'accueil */}
+                <Route path="/ma-famille" element={<Protege role="CLIENT"><MaFamille /></Protege>} />
+                <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><Familles /></Protege>} />
+                <Route path="/gestion/placements" element={<Protege role="PERSONNEL"><GestionPlacements /></Protege>} />
+
                 {/* MS7 Notifications */}
                 <Route path="/notifications" element={<Protege><MesNotifications /></Protege>} />
 
@@ -49,15 +62,18 @@ export default function App() {
                 <Route path="/mon-compte" element={<Protege><MonCompte /></Protege>} />
                 <Route path="/gestion/utilisateurs" element={<Protege role="PERSONNEL"><GestionUtilisateurs /></Protege>} />
 
-                {/* Pages des autres services : remplacer <PageAFaire /> par la vraie page */}
-                <Route path="/gestion/familles" element={<Protege role="PERSONNEL"><PageAFaire titre="Familles d'accueil" service="MS3" dossier="ms3-familles" /></Protege>} />
-                <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><PageAFaire titre="Suivi vétérinaire" service="MS4" dossier="ms4-veterinaire" /></Protege>} />
+                {/* MS4 Suivi vétérinaire */}
+                <Route path="/gestion/veterinaire" element={<Protege role="PERSONNEL"><SuiviVeterinaire /></Protege>} />
+
                 {/* MS5 Dons et parrainages */}
                 <Route path="/dons" element={<Protege><Dons /></Protege>} />
                 <Route path="/gestion/dons" element={<Protege role="PERSONNEL"><GestionDons /></Protege>} />
                 <Route path="/gestion/parrainages" element={<Protege role="PERSONNEL"><GestionParrainages /></Protege>} />
                 <Route path="/gestion/statistiques-dons" element={<Protege role="PERSONNEL"><StatistiquesDons /></Protege>} />
-                <Route path="/visites" element={<PageAFaire titre="Visites et événements" service="MS6" dossier="ms6-visites" />} />
+                {/* MS6 Visites et événements */}
+                <Route path="/visites" element={<Visites />} />
+                <Route path="/mes-visites" element={<Protege role="CLIENT"><MesVisites /></Protege>} />
+                <Route path="/gestion/visites" element={<Protege role="PERSONNEL"><GestionVisites /></Protege>} />
 
                 <Route path="*" element={<Introuvable />} />
             </Route>

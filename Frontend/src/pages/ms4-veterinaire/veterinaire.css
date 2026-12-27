@@ -1,0 +1,54 @@
+.vet { overflow-wrap: anywhere; }
+.vet-bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .85rem; margin-bottom: 0; }
+.vet-bilan div { display: flex; flex-direction: column-reverse; padding: 1rem 1.2rem; border: 1px solid var(--trait); border-radius: .6rem; }
+.vet-bilan dt { color: var(--encre-douce); }
+.vet-bilan dd { margin: 0; font: 700 2rem/1.2 var(--titre); color: var(--principal); }
+.vet-bilan .vet-retard { background: #fff1ee; border-color: #efc4ba; }
+.vet-retard dd { color: var(--rouge); }
+.vet-impression { display: none; }
+@media print {
+    body:has(> .vet-impression) > :not(.vet-impression) { display: none; }
+    body > .vet-impression, body > .vet-impression * { visibility: visible; }
+    body > .vet-impression { display: block; color: #111; font-size: 11pt; overflow-wrap: anywhere; }
+    .vet-impression h1 { margin: .4rem 0; font-size: 22pt; }
+    .vet-impression h2 { margin: 1.4rem 0 .5rem; color: var(--principal); font-size: 15pt; break-after: avoid; }
+    .vet-impression p { white-space: pre-wrap; max-width: none; }
+    .vet-impression .vet-entree { break-inside: avoid; padding: .6rem 0; display: block; }
+}
+.vet-colonnes { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); gap: 2rem; align-items: start; padding-top: 1rem; }
+.vet-section { display: grid; gap: 1.2rem; min-width: 0; }
+.vet-recherche { display: flex; flex-wrap: wrap; gap: 1rem; }
+.vet-recherche label { display: grid; gap: .35rem; font-weight: 650; min-width: 0; }
+.vet-recherche label:first-child { flex: 1 1 14rem; }
+.vet input, .vet select, .vet textarea { min-width: 0; max-width: 100%; font-weight: 400; }
+.vet .filtre { flex-wrap: wrap; }
+.vet-liste > li { border-top: 1px solid var(--trait); }
+.vet-animal, .vet-identite { display: flex; align-items: center; gap: 1.1rem; }
+.vet-animal { padding: .85rem .5rem; text-decoration: none; color: var(--encre); }
+.vet-animal:hover { background: var(--brume); }
+.vet-animal .maison { width: 4.2rem; font-size: 1.8rem; padding-top: .7rem; }
+.vet-animal .maison:has(img) { padding: 0; }
+.vet-animal strong { font: 650 1.3rem var(--titre); color: var(--principal); }
+.vet-description { display: block; color: var(--encre-douce); }
+.vet-fleche { margin-left: auto; color: var(--principal); font-size: 1.6rem; }
+.vet-rappels, .vet-notes { padding: 1.35rem; background: var(--brume); border-radius: .6rem; }
+.vet-notes p { margin-top: .65rem; }
+.vet-entree { display: grid; justify-items: start; gap: .5rem; padding: 1rem 0; }
+.vet-entree .titre-rang { width: 100%; align-items: center; gap: .5rem; }
+.vet-entree p, .vet-notes p { white-space: pre-wrap; }
+.vet-etat { font-weight: 650; color: var(--reussite); }
+.vet-etat.EN_RETARD { color: var(--rouge); }
+.vet-etat.A_RAPPELER { color: var(--orange-texte); }
+.vet-identite { flex-wrap: wrap; }
+.vet-identite .bouton { margin-left: auto; }
+.vet .actions { align-items: center; }
+.vet-form { background: var(--brume); border-radius: .6rem; padding: 1.25rem; }
+.vet-notes .vet-form { padding: 1rem 0 0; }
+.vet-form fieldset { display: grid; gap: 1rem; width: 100%; min-width: 0; border: 0; margin: 0; padding: 0; }
+.vet-form legend { font: 650 1.25rem var(--titre); padding: 0 0 1rem; }
+.vet-form .champ { min-width: 0; }
+@media (max-width: 52rem) {
+    .vet-colonnes { grid-template-columns: minmax(0, 1fr); }
+    .vet-identite .bouton { margin-left: 0; }
+    .vet-animal { padding-inline: 0; gap: .75rem; }
+}

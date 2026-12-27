@@ -38,7 +38,7 @@ public class DossierMedicalService {
         } catch (DataIntegrityViolationException exception) {
             // La contrainte unique protège aussi deux ouvertures simultanées.
             if (exception.getMostSpecificCause() instanceof SQLException sqlException
-                    && "23505".equals(sqlException.getSQLState())) {
+                    && (sqlException.getErrorCode() == 1062 || "23505".equals(sqlException.getSQLState()))) {
                 throw dossierDejaOuvert(animalId);
             }
             throw exception;

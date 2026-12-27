@@ -149,3 +149,19 @@ select, input, textarea { font: inherit; color: inherit; padding: .55rem .75rem;
   .aider li { grid-template-columns: 1fr; }
 }
 .bloc { margin-top: 3.5rem; }
+
+/* Menu « Gestion » du personnel : regroupe les liens de gestion dans une liste déroulante */
+.gestion { position: relative; }
+.gestion summary { list-style: none; cursor: pointer; padding: .4rem 0; border-bottom: 3px solid transparent; }
+.gestion summary::-webkit-details-marker { display: none; }
+.gestion summary::after { content: ' ▾'; }
+.gestion summary:hover { border-color: var(--trait); }
+.gestion summary.active { border-color: var(--principal); font-weight: 650; }
+.gestion-liste { position: absolute; z-index: 10; top: 100%; left: 0; min-width: 13rem; display: grid; padding: .4rem 0; background: var(--blanc); border: 1px solid var(--trait); border-radius: 6px; box-shadow: 0 6px 18px rgba(24, 48, 43, .15); }
+.menu nav .gestion-liste a { padding: .55rem 1rem; border-bottom: 0; }
+.menu nav .gestion-liste a:hover { background: var(--brume); }
+.menu nav .gestion-liste a.active { background: var(--brume); border-bottom: 0; }
+@media (max-width: 40rem) {
+  .gestion-liste { position: static; border: 0; box-shadow: none; padding: 0 0 0 1rem; }
+  .menu nav .gestion-liste a { padding: .6rem 0; }
+}

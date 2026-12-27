@@ -40,6 +40,11 @@ public class CreneauController {
         return creneauService.listerDisponibles(date);
     }
 
+    @GetMapping("/{id}")
+    public CreneauResponse obtenir(@PathVariable Long id) {
+        return creneauService.obtenir(id);
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('PERSONNEL')")
     public CreneauResponse modifier(@PathVariable Long id, @Valid @RequestBody CreneauRequest request) {
