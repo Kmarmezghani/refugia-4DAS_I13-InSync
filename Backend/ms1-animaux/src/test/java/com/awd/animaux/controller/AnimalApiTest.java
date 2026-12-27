@@ -6,11 +6,13 @@ import com.awd.animaux.entity.Sexe;
 import com.awd.animaux.entity.StatutAnimal;
 import com.awd.animaux.entity.Taille;
 import com.awd.animaux.repository.AnimalRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,6 +23,7 @@ import java.time.LocalDate;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +42,9 @@ class AnimalApiTest {
              "taille":"GRAND","description":"Calme","niveauEnergie":3,"ententeEnfants":true,
              "ententeAutresAnimaux":false,"dateArrivee":"2026-12-01"}
             """;
+
+    /** Les 8 premiers octets d'un vrai fichier PNG, suivis de quelques octets. */
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13};
 
     @Autowired
     private MockMvc mvc;
@@ -138,7 +144,7 @@ class AnimalApiTest {
                 .andExpect(jsonPath("$.status").value(409));
     }
 
-    // ---------- photos ----------
+    // ---------- photos par adresse web ----------
 
     @Test
     void uneSixiemePhotoRenvoie409() throws Exception {
@@ -152,6 +158,46 @@ class AnimalApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"url\":\"https://exemple.com/6.jpg\",\"principale\":false}"))
                 .andExpect(status().isConflict());
+    }
+
+    // ---------- photos envoyees depuis le PC ----------
+
+    @Test
+    void photoEnvoyeeDepuisLePcPuisAfficheeSansJeton() throws Exception {
+        Long id = enregistrer(StatutAnimal.DISPONIBLE).getId();
+
+        String reponse = mvc.perform(multipart("/api/animaux/" + id + "/photos/fichier")
+                        .file(new MockMultipartFile("fichier", "rex.png", "image/png", PNG))
+                        .with(role("PERSONNEL")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.principale").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        // L'image s'affiche sans jeton, comme dans une balise <img>
+        String url = JsonPath.read(reponse, "$.url");
+        mvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
+    }
+
+    @Test
+    void fichierQuiNEstPasUneImageRenvoie400() throws Exception {
+        Long id = enregistrer(StatutAnimal.DISPONIBLE).getId();
+
+        mvc.perform(multipart("/api/animaux/" + id + "/photos/fichier")
+                        .file(new MockMultipartFile("fichier", "faux.png", "image/png", "pas une image".getBytes()))
+                        .with(role("PERSONNEL")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void envoiDePhotoParUnClientRenvoie403() throws Exception {
+        Long id = enregistrer(StatutAnimal.DISPONIBLE).getId();
+
+        mvc.perform(multipart("/api/animaux/" + id + "/photos/fichier")
+                        .file(new MockMultipartFile("fichier", "rex.png", "image/png", PNG))
+                        .with(role("CLIENT")))
+                .andExpect(status().isForbidden());
     }
 
     // ---------- reserve a ADMIN ----------

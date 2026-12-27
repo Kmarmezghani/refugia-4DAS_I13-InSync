@@ -25,6 +25,10 @@
 .colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
 @media (max-width: 600px) { .colonnes { grid-template-columns: 1fr; } }
 
+.choix-mode { border: none; padding: 0; margin: 0; display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.choix-mode legend { font-weight: 600; margin-bottom: .4rem; }
+.apercu { max-width: 220px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+
 .tableau { width: 100%; border-collapse: collapse; }
 .tableau th, .tableau td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid rgba(0, 0, 0, .12); }
 
