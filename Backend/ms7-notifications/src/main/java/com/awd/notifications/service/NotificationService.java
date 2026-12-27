@@ -25,6 +25,7 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final EmailService emailService;
+    private final CourrielVeterinaire courrielVeterinaire;
 
     /** Crée et enregistre les notifications d'un événement. Retourne celles qui sont nouvelles. */
     public List<Notification> traiter(String cle, EventEnvelope e) {
@@ -51,6 +52,9 @@ public class NotificationService {
             } catch (DuplicateKeyException ex) {
                 log.info("Doublon détecté, ignoré : {}", e.eventId());
             }
+        }
+        if (!enregistrees.isEmpty() && ("consultation.enregistree".equals(cle) || "vaccination.rappel".equals(cle))) {
+            courrielVeterinaire.envoyer(cle, e);
         }
         return enregistrees;
     }

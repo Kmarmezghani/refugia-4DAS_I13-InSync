@@ -23,7 +23,7 @@ export default function SuiviVeterinaire() {
         const id = animal || dossier
         if (!/^[1-9]\d*$/.test(id)) return <section className="page"><Message type="erreur">Identifiant invalide.</Message><Link to=".">Retour aux dossiers</Link></section>
         return <DossierMedical key={animal ? 'animal-' + animal : 'dossier-' + dossier}
-                               animalId={animal} dossierId={dossier} ecriture={ecriture} />
+                               animalId={animal} dossierId={dossier} ecriture={ecriture} admin={aLeRole('ADMIN')} />
     }
 
     return (

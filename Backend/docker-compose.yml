@@ -208,6 +208,7 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-root}
       MS4_MS1_BASE_URL: ${MS4_MS1_BASE_URL:-}
+      MS4_MAIL_COMPTE: "${MS4_MAIL_COMPTE:-}"
       SPRING_RABBITMQ_HOST: rabbitmq
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: ms4-suivi-veterinaire
@@ -235,6 +236,9 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-postgres}
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - EUREKA_INSTANCE_HOSTNAME=ms8-utilisateurs
+      - MS4_MAIL_COMPTE=${MS4_MAIL_COMPTE:-}
+      - MS4_MAIL_ADRESSE=${MS4_MAIL_ADRESSE:-}
+      - MS4_MAIL_CLE=${MS4_MAIL_CLE:-}
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       # MS8 cree les comptes dans Keycloak avec son client "ms8-utilisateurs"
       - KEYCLOAK_ADMIN_URL=http://keycloak:8180
@@ -299,6 +303,10 @@ services:
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - EUREKA_INSTANCE_HOSTNAME=ms7-notifications
+      - MS4_MAIL_COMPTE=${MS4_MAIL_COMPTE:-}
+      - MS4_MAIL_ADRESSE=${MS4_MAIL_ADRESSE:-}
+      - MS4_MAIL_CLE=${MS4_MAIL_CLE:-}
+      - MS4_MAIL_MS8=http://ms8-utilisateurs:8090
       - EUREKA_INSTANCE_PREFERIPADDRESS=false
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - MAIL_USERNAME=${MAIL_USERNAME:-}
