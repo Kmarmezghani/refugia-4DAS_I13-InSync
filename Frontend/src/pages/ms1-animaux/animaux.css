@@ -42,3 +42,29 @@
 .barre > span { display: block; height: 100%; background: currentColor; border-radius: 99px; }
 
 .discret { opacity: .75; font-size: .9rem; }
+/* ----- contrôle de saisie du formulaire ----- */
+.erreur-champ {
+    display: block;
+    margin-top: 0.25rem;
+    color: #b42318;
+    font-size: 0.85rem;
+    font-weight: normal;
+}
+
+.formulaire .champ-invalide {
+    border-color: #b42318;
+    box-shadow: 0 0 0 1px #b42318;
+}
+
+.mention {
+    color: #667085;
+    font-size: 0.85rem;
+    margin: 0;
+}
+/* ----- fenêtre de confirmation ----- */
+.dialogue { max-width: 440px; width: calc(100% - 2rem); padding: 1.5rem; border: none; border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); }
+.dialogue::backdrop { background: rgba(0, 0, 0, .45); }
+.dialogue h3 { margin-top: 0; color: #b3261e; }
+.dialogue-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; flex-wrap: wrap; }
+.bouton-danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+.bouton-danger:hover:not(:disabled) { background: #8c1d18; border-color: #8c1d18; }

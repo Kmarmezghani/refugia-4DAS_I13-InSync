@@ -144,8 +144,10 @@ services:
       - EUREKA_INSTANCE_HOSTNAME=ms1-animaux
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - REFUGIA_PHOTOS_DOSSIER=/data/photos
-      - MAIL_PERSONNEL=${MAIL_PERSONNEL:-}
-
+      # Boite du refuge prevenue par MS7 : la boite Gmail du projet (MAIL_USERNAME du .env commun)
+      - MAIL_PERSONNEL=${MAIL_PERSONNEL:-${MAIL_USERNAME:-}}
+    volumes:
+      - ms1_photos:/data/photos
   # ---------- MySQL (bases distinctes pour MS2, MS3 et MS4) ----------
   mysql:
     image: mysql:8.4
@@ -158,9 +160,8 @@ services:
       - MYSQL_DATABASE=adoptions_db
     volumes:
       - mysqldata:/var/lib/mysql
-      - ms1_photos:/data/photos
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD" ]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -334,7 +335,7 @@ services:
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
       - MAIL_USERNAME=${MAIL_USERNAME:-}
       - MAIL_PASSWORD=${MAIL_PASSWORD:-}
-      - MAIL_PERSONNEL=${MAIL_PERSONNEL:-}
+      - MAIL_PERSONNEL=${MAIL_PERSONNEL:-${MAIL_USERNAME:-}}
 
   # ---------- MS5 Dons et parrainages ----------
   ms5-dons-parrainages:

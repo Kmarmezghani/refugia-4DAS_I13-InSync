@@ -1,6 +1,6 @@
 // Panneau du personnel sur la fiche d'un animal.
 // Chaque bloc appelle un endpoint de MS1 et affiche son message d'erreur (409, 403...).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
@@ -26,7 +26,7 @@ export default function GestionAnimal({ animal, onChange }) {
             <BlocPhotos animal={animal} apres={apres} />
             <BlocFiche animal={animal} version={version} apres={apres} />
             <BlocHistorique animal={animal} version={version} />
-            {aLeRole('ADMIN') && <BlocSuppression animal={animal} />}
+            {aLeRole('ADMIN') && <BlocSuppression animal={animal} version={version} />}
         </section>
     )
 }
@@ -377,28 +377,118 @@ function BlocHistorique({ animal, version }) {
 
 // ---------- suppression (ADMIN) ----------
 
-function BlocSuppression({ animal }) {
+/** Compare deux noms sans tenir compte des majuscules ni des espaces au début et à la fin. */
+const memeNom = (a, b) => a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr')
+
+function BlocSuppression({ animal, version }) {
     const navigate = useNavigate()
+    const dialogue = useRef(null)
+    const [supprimable, setSupprimable] = useState(null)   // null : vérification en cours
+    const [saisie, setSaisie] = useState('')
+    const [touche, setTouche] = useState(false)           // l'utilisateur a commencé à taper
+    const [envoi, setEnvoi] = useState(false)
     const [erreur, setErreur] = useState('')
 
-    async function supprimer() {
-        if (!window.confirm(`Supprimer définitivement la fiche de ${animal.nom} ?`)) return
+    // Même règle que MS1 (estSupprimable) : seulement si le statut n'a jamais changé
+    // (l'historique ne contient que la ligne de création, sans ancien statut).
+    useEffect(() => {
+        let actif = true
+        api(`/api/animaux/${animal.id}/historique`)
+            .then((h) => actif && setSupprimable(!(h ?? []).some((l) => l.ancienStatut)))
+            .catch(() => actif && setSupprimable(true))       // en cas de doute, MS1 tranchera (409)
+        return () => { actif = false }
+    }, [animal.id, version])
+
+    const nomCorrect = memeNom(saisie, animal.nom)
+    let probleme = ''
+    if (touche && !saisie.trim()) probleme = "Tapez le nom de l'animal pour confirmer."
+    else if (touche && !nomCorrect) probleme = `Le nom ne correspond pas : tapez « ${animal.nom} ».`
+
+    /** 1re étape : nom correct, on ouvre la fenêtre de confirmation de l'application. */
+    function demanderConfirmation(e) {
+        e.preventDefault()
+        setTouche(true)
         setErreur('')
+        if (nomCorrect) dialogue.current?.showModal()
+    }
+
+    /** 2e étape : l'administrateur confirme dans la fenêtre. */
+    async function confirmer() {
+        setEnvoi(true)
         try {
             await api(`/api/animaux/${animal.id}`, { methode: 'DELETE' })
+            dialogue.current?.close()
             navigate('/animaux')
         } catch (err) {
-            // 409 : la fiche a déjà changé de statut
+            // 403 : pas administrateur ; 409 : la fiche a déjà changé de statut
+            dialogue.current?.close()
             setErreur(err.message)
+            setEnvoi(false)
         }
     }
 
     return (
         <div className="bloc danger">
             <h3>Supprimer la fiche (administrateur)</h3>
-            <p>Réservé à une fiche saisie par erreur : impossible si l'animal a déjà changé de statut.</p>
-            <button className="bouton discret" onClick={supprimer}>Supprimer {animal.nom}</button>
+
+            {supprimable === null && <p className="chargement">Vérification…</p>}
+
+            {supprimable === false && (
+                <p>
+                    Suppression impossible : {animal.nom} a déjà changé de statut. La fiche est conservée
+                    pour garder son historique (adoptions, accueils, suivi vétérinaire).
+                </p>
+            )}
+
+            {supprimable && (
+                <form className="formulaire" onSubmit={demanderConfirmation} noValidate>
+                    <p>
+                        Réservé à une fiche saisie par erreur. Cette action est <strong>définitive</strong> :
+                        la fiche, ses photos et son historique seront effacés.
+                    </p>
+                    <label>
+                        Pour confirmer, tapez le nom de l'animal : « {animal.nom} »
+                        <input
+                            value={saisie}
+                            onChange={(e) => { setSaisie(e.target.value); setTouche(true) }}
+                            autoComplete="off"
+                            aria-invalid={Boolean(probleme)}
+                            aria-describedby={probleme ? 'erreur-suppression' : undefined}
+                            className={probleme ? 'champ-invalide' : undefined}
+                        />
+                        {probleme && <span id="erreur-suppression" className="erreur-champ" role="alert">{probleme}</span>}
+                    </label>
+                    <button className="bouton" disabled={envoi || !nomCorrect}>
+                        Supprimer {animal.nom}
+                    </button>
+                </form>
+            )}
+
             {erreur && <Message type="erreur">{erreur}</Message>}
+
+            {/* Fenêtre de confirmation de l'application (remplace window.confirm) ; Échap = Annuler */}
+            <dialog
+                ref={dialogue}
+                className="dialogue"
+                aria-labelledby="titre-dialogue"
+                aria-describedby="texte-dialogue"
+                onCancel={(e) => { if (envoi) e.preventDefault() }}
+            >
+                <h3 id="titre-dialogue">Supprimer {animal.nom} ?</h3>
+                <p id="texte-dialogue">
+                    La fiche de <strong>{animal.nom}</strong>, ses photos et son historique seront
+                    supprimés définitivement. Cette action ne peut pas être annulée.
+                </p>
+                <div className="dialogue-actions">
+                    <button type="button" className="bouton discret" autoFocus
+                            onClick={() => dialogue.current?.close()} disabled={envoi}>
+                        Annuler
+                    </button>
+                    <button type="button" className="bouton bouton-danger" onClick={confirmer} disabled={envoi}>
+                        {envoi ? 'Suppression…' : 'Oui, supprimer'}
+                    </button>
+                </div>
+            </dialog>
         </div>
     )
 }

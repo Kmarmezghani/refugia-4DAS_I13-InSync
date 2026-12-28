@@ -14,6 +14,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -38,7 +41,7 @@ public class AnimalService {
     private final HistoriqueStatutRepository historiqueRepository;
     private final ApplicationEventPublisher events;
     private final StockagePhotos stockage;
-    /** Adresse du refuge prévenue par e-mail (MS7) ; vide = notification interne seulement. */
+    /** Boîte du refuge, utilisée si l'utilisateur connecté n'a pas d'e-mail dans son token. */
     private final String emailPersonnel;
 
     public AnimalService(AnimalRepository animalRepository, PhotoRepository photoRepository,
@@ -89,7 +92,7 @@ public class AnimalService {
         Animal animal = Animal.nouveau(r.nom(), r.espece(), r.sexe(), r.taille(), r.dateArrivee());
         appliquer(animal, r);
         animal = animalRepository.save(animal);
-        events.publishEvent(Evenements.animalCree(animal, emailPersonnel));
+        events.publishEvent(Evenements.animalCree(animal, emailDestinataire()));
         return AnimalMapper.toResponse(animal);
     }
 
@@ -105,7 +108,7 @@ public class AnimalService {
         String origine = (r.origine() == null || r.origine().isBlank()) ? "PERSONNEL" : r.origine().trim().toUpperCase();
         HistoriqueStatut ligne = animal.changerStatut(r.nouveauStatut(), origine, r.motif());
         animalRepository.flush(); // écrit la ligne d'historique avant le commit (id disponible)
-        events.publishEvent(Evenements.statutModifie(animal, ligne, emailPersonnel));
+        events.publishEvent(Evenements.statutModifie(animal, ligne, emailDestinataire()));
         return AnimalMapper.toResponse(animal);
     }
 
@@ -213,6 +216,21 @@ public class AnimalService {
     private static void appliquer(Animal a, AnimalRequest r) {
         a.modifier(r.nom().trim(), r.espece(), r.race(), r.sexe(), r.dateNaissance(), r.taille(),
                 r.description(), r.niveauEnergie(), r.ententeEnfants(), r.ententeAutresAnimaux(), r.dateArrivee());
+    }
+
+    /**
+     * Adresse qui recevra l'e-mail de MS7 : celle de l'utilisateur connecté (claim "email" du token Keycloak).
+     * Sans token ou sans e-mail (tests, appel interne) : la boîte du refuge.
+     */
+    private String emailDestinataire() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof JwtAuthenticationToken jwt) {
+            String email = jwt.getToken().getClaimAsString("email");
+            if (email != null && !email.isBlank()) {
+                return email;
+            }
+        }
+        return emailPersonnel;
     }
 
     /** Efface un fichier seulement si la base a bien été modifiée (pas de fichier perdu en cas d'annulation). */
