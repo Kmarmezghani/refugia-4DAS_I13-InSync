@@ -360,6 +360,33 @@ services:
       - EUREKA_HOSTNAME=ms5-dons-parrainages
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/RefugiaKeycloack/protocol/openid-connect/certs
 
+  # ---------- Monitoring de MS6 (Prometheus collecte, Grafana affiche) ----------
+  # Prometheus : http://localhost:9090   Grafana : http://localhost:3001 (admin / admin en local)
+  # Configuration : ms6-visites-rendezvous/monitoring/
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
+    volumes:
+      - ./ms6-visites-rendezvous/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - ms6-visites
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./ms6-visites-rendezvous/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ms6-visites-rendezvous/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"   # 3000 est deja pris par le frontend React
+    depends_on:
+      - prometheus
+
 volumes:
   notifications_key:
   ms1_photos:

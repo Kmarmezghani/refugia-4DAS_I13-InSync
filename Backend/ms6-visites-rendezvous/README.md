@@ -96,15 +96,16 @@ comme `/actuator/health`, car elle ne contient aucune donnée métier). Promethe
 Grafana les affiche dans le tableau de bord « MS6 - Visites et rendez-vous » (requêtes par seconde, codes HTTP,
 erreurs, latence p95, mémoire, CPU, connexions à la base).
 
+Prometheus et Grafana sont deux services du `Backend/docker-compose.yml` : ils démarrent avec le reste.
+
 ```
-# 1) dans Backend : démarrer l'application
+# dans Backend
 docker compose up -d --build
-# 2) dans Backend/ms6-visites-rendezvous : démarrer le monitoring
-docker compose -f monitoring/docker-compose.monitoring.yml up -d
 ```
 
 - Prometheus : http://localhost:9090 (Status > Targets : `ms6-visites` doit être UP)
 - Grafana : http://localhost:3001 (compte `admin`, mot de passe `GRAFANA_PASSWORD` ou `admin` en local),
-  dossier **Refugia**.
-- Le fichier se rattache au réseau `backend_default` de l'application. Si `docker network ls` affiche un autre
-  nom, le changer en bas de `monitoring/docker-compose.monitoring.yml`.
+  dossier **Refugia**. Il met 20 à 30 secondes à démarrer la première fois.
+- Si Grafana ne s'ouvre pas : `docker ps -a` (les conteneurs `prometheus` et `grafana` doivent être `Up`), puis
+  `docker logs grafana`. Le port 3001 doit être libre.
+- La configuration est dans `monitoring/` (`prometheus.yml`, `grafana/`).

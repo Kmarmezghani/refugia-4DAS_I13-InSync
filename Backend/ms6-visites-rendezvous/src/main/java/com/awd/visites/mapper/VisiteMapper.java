@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class VisiteMapper {
 
-    public Visite toEntity(VisiteRequest request) {
+    public Visite toEntity(String visiteurId, VisiteRequest request) {
         return Visite.builder()
-                .visiteurId(request.visiteurId())
+                .visiteurId(visiteurId)
                 .animalId(request.animalId())
                 .creneauId(request.creneauId())
                 .statut(StatutVisite.CONFIRMEE)

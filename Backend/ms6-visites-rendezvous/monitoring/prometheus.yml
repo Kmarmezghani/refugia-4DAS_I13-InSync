@@ -5,4 +5,5 @@ scrape_configs:
   - job_name: ms6-visites
     metrics_path: /actuator/prometheus
     static_configs:
+      # Meme reseau Docker que MS6 (Backend/docker-compose.yml) : on le joint par son nom
       - targets: ['ms6-visites:8060']

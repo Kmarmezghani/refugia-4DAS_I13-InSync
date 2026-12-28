@@ -268,10 +268,10 @@
                 "visites"
               ]
             },
-            "description": "visiteurId = sub du token. 409 si creneau complet ou animal non DISPONIBLE ; 503 si MS1 est arrete.",
+            "description": "Pas de visiteurId : le visiteur est le compte connecte (sub du token). Reserve aux comptes sans role PERSONNEL (403 sinon). 409 si creneau complet ou animal non DISPONIBLE ; 503 si MS1 est arrete.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"visiteurId\": \"{{visiteurId}}\",\n  \"animalId\": 1,\n  \"creneauId\": \"{{creneauId}}\"\n}"
+              "raw": "{\n  \"animalId\": 1,\n  \"creneauId\": \"{{creneauId}}\"\n}"
             }
           }
         },
@@ -464,11 +464,7 @@
                 "inscriptions"
               ]
             },
-            "description": "Liste d'attente automatique si l'evenement est complet.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"participantId\": \"{{visiteurId}}\"\n}"
-            }
+            "description": "Aucun corps : le participant est le compte connecte (sub du jeton). Liste d'attente automatique si l'evenement est complet."
           }
         },
         {

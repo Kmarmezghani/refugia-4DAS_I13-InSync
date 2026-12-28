@@ -1,7 +1,6 @@
 package com.awd.visites.service;
 
 import com.awd.visites.common.exception.ConflictException;
-import com.awd.visites.dto.InscriptionRequest;
 import com.awd.visites.dto.InscriptionResponse;
 import com.awd.visites.entity.Evenement;
 import com.awd.visites.entity.Inscription;
@@ -73,7 +72,7 @@ class InscriptionServiceTest {
         when(evenementRepository.findById(1L)).thenReturn(Optional.of(e));
         when(inscriptionRepository.save(any(Inscription.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        InscriptionResponse reponse = service.inscrire(1L, new InscriptionRequest("user-1"));
+        InscriptionResponse reponse = service.inscrire(1L, "user-1");
 
         assertEquals(StatutInscription.INSCRIT, reponse.statut());
         assertEquals(1, e.getPlacesRestantes());
@@ -85,7 +84,7 @@ class InscriptionServiceTest {
         when(evenementRepository.findById(1L)).thenReturn(Optional.of(e));
         when(inscriptionRepository.save(any(Inscription.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        InscriptionResponse reponse = service.inscrire(1L, new InscriptionRequest("user-2"));
+        InscriptionResponse reponse = service.inscrire(1L, "user-2");
 
         assertEquals(StatutInscription.EN_ATTENTE, reponse.statut());
         assertEquals(0, e.getPlacesRestantes());
@@ -99,7 +98,7 @@ class InscriptionServiceTest {
                 eq(1L), eq("user-1"), anyCollection())).thenReturn(true);
 
         assertThrows(ConflictException.class,
-                () -> service.inscrire(1L, new InscriptionRequest("user-1")));
+                () -> service.inscrire(1L, "user-1"));
         verify(inscriptionRepository, never()).save(any());
     }
 
@@ -109,7 +108,7 @@ class InscriptionServiceTest {
         when(evenementRepository.findById(1L)).thenReturn(Optional.of(e));
 
         assertThrows(ConflictException.class,
-                () -> service.inscrire(1L, new InscriptionRequest("user-1")));
+                () -> service.inscrire(1L, "user-1"));
         verify(inscriptionRepository, never()).save(any());
     }
 
