@@ -1,0 +1,215 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [6 0 R 8 0 R 10 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 5061 >>
+stream
+0.04 0.33 0.29 rg 0 835 595 7 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 40 803 Td (REFUGIA    /    DOSSIER TECHNIQUE) Tj ET
+BT 0.25 0.35 0.34 rg /F2 10 Tf 455 803 Td (MS4    /    InSync 3) Tj ET
+BT 0.08 0.18 0.17 rg /F2 26 Tf 40 757 Td (MS4 · Suivi vétérinaire) Tj ET
+BT 0.25 0.35 0.34 rg /F1 11 Tf 40 732 Td (Modifications à reporter dans le dossier technique de Refugia. Les pages indiquées sont celles du PDF initial.) Tj ET
+0.92 0.96 0.94 rg 40 610 515 99 re f
+0.04 0.33 0.29 rg 40 610 3 99 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 53 692 Td (P. 25   /   § 7.4     Rôle du service · texte proposé) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 674 Td (MS4 gère un dossier médical unique par animal dans la base MySQL veterinaire_db.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 659 Td (Il utilise animalId pour vérifier l’animal auprès de MS1. Le personnel habilité peut saisir et) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 644 Td (corriger les consultations, les vaccinations et les traitements. Un administrateur peut annuler) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 629 Td (une entrée avec un motif et consulter le journal des annulations du dossier.) Tj ET
+BT 0.04 0.33 0.29 rg /F2 15 Tf 40 579 Td (Corrections dans les sections générales) Tj ET
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 545 Td (P. 4 et 10) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 545 Td (§ 2.1 et 5.4 · Ajouter à ADMIN l’annulation des soins et la consultation du journal.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 531 Td (Conserver le groupe Keycloak veterinaire pour les droits d’écriture du personnel.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 517 Td (Dans la figure 1, rattacher l’action « Annuler un soin » à ADMIN.) Tj ET
+0.81 0.87 0.85 rg 40 505.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 487 Td (P. 5 et 7) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 487 Td (§ 3 et 4.4 · Remplacer PostgreSQL par MySQL 8.4 pour MS4. Conserver le port) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 473 Td (interne 8040 et les quatre entités métier. Ajouter les tables de la page 3 de cette note.) Tj ET
+0.81 0.87 0.85 rg 40 461.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 443 Td (P. 9 et 10) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 443 Td (Figure 2 · Relier MS4 à MySQL et placer MS8 dans le contrôle du compte.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 429 Td (Conserver la route /api/vet/**. La Gateway écoute sur 8085 et expose la) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 415 Td (définition OpenAPI de MS4 sur /docs/ms4/v3/api-docs.) Tj ET
+0.81 0.87 0.85 rg 40 403.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 385 Td (P. 12 et 13) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 385 Td (§ 5.7 · Scinder la ligne commune des services selon leur base. MS4 dépend de) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 371 Td (MySQL, Eureka, Keycloak et RabbitMQ. Remplacer le passage sur les six bases) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 357 Td (PostgreSQL. Le volume mysqldata conserve les données MySQL.) Tj ET
+0.81 0.87 0.85 rg 40 345.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 327 Td (P. 14 et 35) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 327 Td (§ 6 et 7.7 · Compléter les deux événements MS4 et le canal e-mail. Ajouter) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 313 Td (l’appel interne de MS7 vers MS8. Voir la page 3 de cette note.) Tj ET
+0.81 0.87 0.85 rg 40 301.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 283 Td (P. 38) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 283 Td (§ 8.1 · Corriger la ligne « Bases de données ». MS4 utilise MySQL en exécution) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 269 Td (et H2 en mode MySQL pour les tests. Conserver OpenFeign et Resilience4j.) Tj ET
+0.81 0.87 0.85 rg 40 257.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 239 Td (P. 25) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 239 Td (Ajouter le parcours React /gestion/veterinaire. Le personnel filtre les animaux par) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 225 Td (nom et statut, consulte le bilan et imprime le dossier en PDF depuis le navigateur.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 211 Td (Le panneau « Historique des annulations » est réservé aux administrateurs.) Tj ET
+0.81 0.87 0.85 rg 40 199.35 515 0.65 re f
+0.92 0.96 0.94 rg 40 102 515 84 re f
+0.04 0.33 0.29 rg 40 102 3 84 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 53 169 Td (P. 39   /   § 9     Attribution à confirmer avec l’équipe) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 151 Td (La page 5 attribue MS4 à Lazhar et MS5 à Emna. La page 39 inverse les deux noms.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 136 Td (Aligner les deux tableaux après confirmation. Ajouter à la ligne MS4 les corrections de soins,) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 121 Td (le journal des annulations, le bilan, l’impression du dossier et les notifications par e-mail.) Tj ET
+0.92 0.96 0.94 rg 40 52 515 1 re f
+BT 0.25 0.35 0.34 rg /F1 9 Tf 40 33 Td (Suivi vétérinaire     /     Révision du dossier de 40 pages     /     Code bef6f3d) Tj ET
+BT 0.04 0.33 0.29 rg /F2 10 Tf 520 33 Td (01 / 03) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 4271 >>
+stream
+0.04 0.33 0.29 rg 0 835 595 7 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 40 803 Td (REFUGIA    /    DOSSIER TECHNIQUE) Tj ET
+BT 0.25 0.35 0.34 rg /F2 10 Tf 455 803 Td (MS4    /    InSync 3) Tj ET
+BT 0.08 0.18 0.17 rg /F2 26 Tf 40 757 Td (Contrat d’API et droits d’accès) Tj ET
+BT 0.25 0.35 0.34 rg /F1 11 Tf 40 732 Td (Pages 26 et 27  /  § 7.4     Conserver les 14 opérations existantes et ajouter les cinq lignes ci-dessous.) Tj ET
+BT 0.04 0.33 0.29 rg /F2 15 Tf 40 693 Td (19 opérations sous le préfixe /api/vet) Tj ET
+0.92 0.96 0.94 rg 40 616 515 56 re f
+BT 0.04 0.33 0.29 rg /F2 11 Tf 51 655 Td (PUT) Tj ET
+BT 0.08 0.18 0.17 rg /F3 11 Tf 95 655 Td (/api/vet/consultations/{id}) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 51 638 Td (Corriger la date, le motif, le diagnostic, les mesures et les remarques.) Tj ET
+BT 0.25 0.35 0.34 rg /F2 9.5 Tf 51 624 Td (Écriture    ·    200, 400, 404) Tj ET
+0.92 0.96 0.94 rg 40 554 515 56 re f
+BT 0.04 0.33 0.29 rg /F2 11 Tf 51 593 Td (PUT) Tj ET
+BT 0.08 0.18 0.17 rg /F3 11 Tf 95 593 Td (/api/vet/treatments/{id}) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 51 576 Td (Corriger le médicament, la posologie et les dates. Le traitement conserve son statut.) Tj ET
+BT 0.25 0.35 0.34 rg /F2 9.5 Tf 51 562 Td (Écriture    ·    200, 400, 404) Tj ET
+0.92 0.96 0.94 rg 40 492 515 56 re f
+BT 0.04 0.33 0.29 rg /F2 11 Tf 51 531 Td (GET) Tj ET
+BT 0.08 0.18 0.17 rg /F3 11 Tf 95 531 Td (/api/vet/statistics) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 51 514 Td (Compter les dossiers, consultations, traitements en cours et rappels proches ou en retard.) Tj ET
+BT 0.25 0.35 0.34 rg /F2 9.5 Tf 51 500 Td (Lecture    ·    200) Tj ET
+0.92 0.96 0.94 rg 40 430 515 56 re f
+BT 0.04 0.33 0.29 rg /F2 11 Tf 51 469 Td (POST) Tj ET
+BT 0.08 0.18 0.17 rg /F3 11 Tf 95 469 Td (/api/vet/{type}/{id}/annulation) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 51 452 Td (Annuler une entrée en indiquant un motif obligatoire de 500 caractères maximum.) Tj ET
+BT 0.25 0.35 0.34 rg /F2 9.5 Tf 51 438 Td (ADMIN    ·    204, 400, 404) Tj ET
+0.92 0.96 0.94 rg 40 368 515 56 re f
+BT 0.04 0.33 0.29 rg /F2 11 Tf 51 407 Td (GET) Tj ET
+BT 0.08 0.18 0.17 rg /F3 11 Tf 95 407 Td (/api/vet/records/{id}/annulations) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 51 390 Td (Lister les annulations du dossier, de la plus récente à la plus ancienne.) Tj ET
+BT 0.25 0.35 0.34 rg /F2 9.5 Tf 51 376 Td (ADMIN    ·    200, 404) Tj ET
+0.92 0.96 0.94 rg 40 272 515 84 re f
+0.04 0.33 0.29 rg 40 272 3 84 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 53 339 Td (Exemple à insérer sous le tableau) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 321 Td (POST /api/vet/consultations/12/annulation    avec le corps JSON    {"motif":"Saisie en double"}) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 306 Td (La réponse 204 confirme l’annulation. Les valeurs admises pour {type} sont consultations,) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 291 Td (vaccinations et treatments. Compter cette route paramétrée comme une seule opération.) Tj ET
+BT 0.04 0.33 0.29 rg /F2 15 Tf 40 241 Td (Légende des droits) Tj ET
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 207 Td (Lecture) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 207 Td (PERSONNEL et ADMIN consultent les dossiers et le bilan. Le rôle CLIENT seul) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 193 Td (ne donne aucun accès au dossier médical.) Tj ET
+0.81 0.87 0.85 rg 40 181.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 163 Td (Écriture) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 163 Td (ADMIN ou PERSONNEL membre du groupe veterinaire. Conserver le PATCH) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 149 Td (des vaccinations et le PATCH du statut des traitements.) Tj ET
+0.81 0.87 0.85 rg 40 137.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 119 Td (ADMIN) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 119 Td (Seul ADMIN peut annuler un soin et lire le journal. Les codes communs sont) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 105 Td (401 pour une authentification manquante ou invalide et 403 pour un accès refusé.) Tj ET
+0.81 0.87 0.85 rg 40 93.35 515 0.65 re f
+0.92 0.96 0.94 rg 40 52 515 1 re f
+BT 0.25 0.35 0.34 rg /F1 9 Tf 40 33 Td (Suivi vétérinaire     /     Révision du dossier de 40 pages     /     Code bef6f3d) Tj ET
+BT 0.04 0.33 0.29 rg /F2 10 Tf 520 33 Td (02 / 03) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 5001 >>
+stream
+0.04 0.33 0.29 rg 0 835 595 7 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 40 803 Td (REFUGIA    /    DOSSIER TECHNIQUE) Tj ET
+BT 0.25 0.35 0.34 rg /F2 10 Tf 455 803 Td (MS4    /    InSync 3) Tj ET
+BT 0.08 0.18 0.17 rg /F2 26 Tf 40 757 Td (Données, échanges et tests) Tj ET
+BT 0.25 0.35 0.34 rg /F1 11 Tf 40 732 Td (Pages 7, 11, 14, 25 à 27 et 35  /  Compléments pour les figures 12 à 14 et les tableaux d’événements.) Tj ET
+BT 0.04 0.33 0.29 rg /F2 15 Tf 40 703 Td (Figure 12  /  Modèle de données) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 682 Td (Conserver DossierMedical, Consultation, Vaccination et Traitement. Ajouter sous le diagramme) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 667 Td (les quatre tables techniques suivantes pour expliquer la traçabilité et la livraison des événements.) Tj ET
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 627 Td (Annulation) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 627 Td (annulation_soin identifie le soin par le couple \(type_soin, soin_id\) et conserve) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 613 Td (auteur, motif et annule_le. Les listes actives, le bilan et le PDF excluent le soin annulé.) Tj ET
+0.81 0.87 0.85 rg 40 601.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 583 Td (Rappels) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 583 Td (responsable_rappel associe une vaccination au compte qui l’a enregistrée.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 569 Td (rappel_en_attente relie la vaccination à son événement en attente. Une annulation) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 555 Td (retire le rappel encore lié dans MS4 et empêche les prochains envois.) Tj ET
+0.81 0.87 0.85 rg 40 543.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 525 Td (Publication) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 525 Td (evenement_veterinaire conserve les événements dans la transaction métier.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 511 Td (MS4 réessaie la publication sur RabbitMQ jusqu’à confirmation de la livraison.) Tj ET
+0.81 0.87 0.85 rg 40 499.35 515 0.65 re f
+BT 0.04 0.33 0.29 rg /F2 15 Tf 40 477 Td (Figure 13  /  Ouverture d’un dossier) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 456 Td (Ajouter la vérification du compte actif par la Gateway auprès de MS8. MS4 vérifie ensuite l’animal) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 441 Td (avec GET /api/animaux/{id} via OpenFeign. Conserver 201, 404, 409 et 503 sur le schéma.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 426 Td (Resilience4j ouvre le circuit à partir de 50 % d’échecs sur les 10 derniers appels, après 5 appels) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 411 Td (comptabilisés au minimum. Le délai d’appel est de 2 s. Un essai de reprise est possible après 15 s.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 396 Td (Le code 404 pour un animal inconnu est exclu du calcul.) Tj ET
+BT 0.04 0.33 0.29 rg /F2 15 Tf 40 361 Td (Figure 14  /  Rappels et notifications) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 340 Td (À 8 h par défaut, MS4 traite les échéances du jour à J+7 inclus. La consultation de la liste des) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 325 Td (rappels ne déclenche aucun envoi. Compléter les champs data aux pages 14 et 27.) Tj ET
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 285 Td (Consultation) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 285 Td (consultation.enregistree    /    animalId, consultationId, date, responsableId) Tj ET
+0.81 0.87 0.85 rg 40 273.35 515 0.65 re f
+BT 0.72 0.27 0.07 rg /F2 10.5 Tf 40 255 Td (Vaccination) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.5 Tf 128 255 Td (vaccination.rappel    /    animalId, vaccin, dateRappel, responsableId) Tj ET
+0.81 0.87 0.85 rg 40 243.35 515 0.65 re f
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 226 Td (Le champ responsableId contient l’identifiant Keycloak de l’auteur du soin lorsqu’il est connu.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 211 Td (MS7 crée une notification interne pour le personnel, puis interroge MS8 pour obtenir l’adresse) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 196 Td (actuelle de cet auteur si le compte est actif et les e-mails autorisés. Le rappel reste destiné à) Tj ET
+BT 0.08 0.18 0.17 rg /F1 11 Tf 40 181 Td (l’auteur de la vaccination après sa déconnexion. Sans auteur connu, seul le canal interne est utilisé.) Tj ET
+0.92 0.96 0.94 rg 40 75 515 84 re f
+0.04 0.33 0.29 rg 40 75 3 84 re f
+BT 0.04 0.33 0.29 rg /F2 10 Tf 53 142 Td (P. 11   /   § 5.6     Cas de test à ajouter) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 124 Td (Vérifier le refus d’annulation pour le personnel, le motif obligatoire et le journal par dossier.) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 109 Td (Simuler cinq échecs de MS1 puis vérifier que le sixième appel est bloqué. Tester aussi) Tj ET
+BT 0.08 0.18 0.17 rg /F1 10.8 Tf 53 94 Td (l’association des consultations et des rappels à deux comptes distincts.) Tj ET
+0.92 0.96 0.94 rg 40 52 515 1 re f
+BT 0.25 0.35 0.34 rg /F1 9 Tf 40 33 Td (Suivi vétérinaire     /     Révision du dossier de 40 pages     /     Code bef6f3d) Tj ET
+BT 0.04 0.33 0.29 rg /F2 10 Tf 520 33 Td (03 / 03) Tj ET
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000128 00000 n 
+0000000225 00000 n 
+0000000327 00000 n 
+0000000422 00000 n 
+0000000568 00000 n 
+0000005680 00000 n 
+0000005826 00000 n 
+0000010148 00000 n 
+0000010296 00000 n 
+trailer
+<< /Root 1 0 R /Size 12 >>
+startxref
+15349
+%%EOF
