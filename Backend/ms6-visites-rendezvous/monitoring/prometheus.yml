@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: ms6-visites
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['ms6-visites:8060']

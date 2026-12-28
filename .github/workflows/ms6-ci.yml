@@ -1,0 +1,49 @@
+# Integration continue de MS6 (Visites et rendez-vous)
+# A chaque push ou pull request qui touche MS6 : 1) lancer les tests, 2) construire l'image Docker.
+name: MS6 - tests et image Docker
+
+on:
+  push:
+    paths:
+      - 'Backend/ms6-visites-rendezvous/**'
+      - '.github/workflows/ms6-ci.yml'
+  pull_request:
+    paths:
+      - 'Backend/ms6-visites-rendezvous/**'
+      - '.github/workflows/ms6-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (mvn test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/ms6-visites-rendezvous
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Les tests utilisent H2 en memoire : ni Eureka, ni RabbitMQ, ni Keycloak ne sont necessaires.
+      - name: Lancer les tests
+        run: mvn -B -ntp test
+      - name: Garder les rapports de test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-ms6
+          path: Backend/ms6-visites-rendezvous/target/surefire-reports
+
+  image-docker:
+    name: Image Docker
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image de MS6
+        run: docker build -t ms6-visites:ci Backend/ms6-visites-rendezvous
