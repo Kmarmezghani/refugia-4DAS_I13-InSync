@@ -3,7 +3,6 @@ package com.awd.visites.service;
 import com.awd.visites.common.exception.ConflictException;
 import com.awd.visites.common.exception.ResourceNotFoundException;
 import com.awd.visites.common.security.EmailConnecte;
-import com.awd.visites.dto.InscriptionRequest;
 import com.awd.visites.dto.InscriptionResponse;
 import com.awd.visites.entity.Evenement;
 import com.awd.visites.entity.Inscription;
@@ -31,18 +30,18 @@ public class InscriptionService {
     private final EventPublisher eventPublisher;
 
     @Transactional
-    public InscriptionResponse inscrire(Long evenementId, InscriptionRequest request) {
+    public InscriptionResponse inscrire(Long evenementId, String participantId) {
         Evenement evenement = trouverEvenement(evenementId);
         if (evenement.getStatut() == StatutEvenement.ANNULE) {
             throw new ConflictException("Cet événement est annulé : les inscriptions sont fermées");
         }
         if (inscriptionRepository.existsByEvenementIdAndParticipantIdAndStatutIn(
-                evenementId, request.participantId(),
+                evenementId, participantId,
                 List.of(StatutInscription.INSCRIT, StatutInscription.EN_ATTENTE))) {
             throw new ConflictException("Vous êtes déjà inscrit à cet événement ou sur sa liste d'attente");
         }
-        Inscription inscription = mapper.toEntity(evenementId, request);
-        inscription.setParticipantEmail(EmailConnecte.pour(request.participantId()));
+        Inscription inscription = mapper.toEntity(evenementId, participantId);
+        inscription.setParticipantEmail(EmailConnecte.pour(participantId));
         if (evenement.getPlacesRestantes() > 0) {
             inscription.setStatut(StatutInscription.INSCRIT);
             evenement.setPlacesRestantes(evenement.getPlacesRestantes() - 1);

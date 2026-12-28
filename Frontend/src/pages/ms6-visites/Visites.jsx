@@ -290,7 +290,6 @@ function Evenements() {
         try {
             const inscription = await api(`/api/evenements/${evenement.id}/inscriptions`, {
                 methode: 'POST',
-                corps: { participantId: utilisateur.id },
             })
             setInscrit((m) => ({ ...m, [evenement.id]: { id: inscription.id, statut: inscription.statut } }))
             setResultat({

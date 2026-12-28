@@ -21,21 +21,25 @@ public class VisiteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('PERSONNEL') or #request.visiteurId() == null or #request.visiteurId().isBlank() "
-            + "or #request.visiteurId() == authentication.name")
+    // Le visiteur est toujours le compte connecte (sub du jeton), jamais une valeur du corps.
+    // Le personnel (et donc l'ADMIN) ne reserve pas de visite : 403.
+    @PreAuthorize("!hasRole('PERSONNEL')")
     public VisiteResponse creer(@Valid @RequestBody VisiteRequest request, Authentication authentication) {
-        // le visiteur est le compte connecte (id Keycloak du token) ; seul le personnel peut reserver pour quelqu'un d'autre
-        String visiteurId = (request.visiteurId() == null || request.visiteurId().isBlank())
-                ? authentication.getName()
-                : request.visiteurId();
-        return visiteService.creer(new VisiteRequest(visiteurId, request.animalId(), request.creneauId()));
+        return visiteService.creer(authentication.getName(), request);
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('PERSONNEL') or #visiteurId == authentication.name")
+    // Personnel : toutes les visites (filtres facultatifs). Client : seulement les siennes (jeton) ;
+    // s'il demande le visiteurId de quelqu'un d'autre : 403.
+    @PreAuthorize("hasRole('PERSONNEL') or #visiteurId == null or #visiteurId.isBlank() "
+            + "or #visiteurId == authentication.name")
     public List<VisiteResponse> lister(@RequestParam(required = false) String visiteurId,
-                                       @RequestParam(required = false) Long animalId) {
-        return visiteService.lister(visiteurId, animalId);
+                                       @RequestParam(required = false) Long animalId,
+                                       Authentication authentication) {
+        boolean personnel = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_PERSONNEL"));
+        String filtre = personnel ? visiteurId : authentication.getName();
+        return visiteService.lister(filtre, animalId);
     }
 
     @DeleteMapping("/{id}")

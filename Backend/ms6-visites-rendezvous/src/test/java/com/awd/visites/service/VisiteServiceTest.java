@@ -69,7 +69,7 @@ class VisiteServiceTest {
     }
 
     private VisiteRequest requete() {
-        return new VisiteRequest("user-1", 1L, 1L);
+        return new VisiteRequest(1L, 1L);
     }
 
     // ---------- creer ----------
@@ -85,7 +85,7 @@ class VisiteServiceTest {
             return v;
         });
 
-        VisiteResponse reponse = service.creer(requete());
+        VisiteResponse reponse = service.creer("user-1", requete());
 
         assertEquals(StatutVisite.CONFIRMEE, reponse.statut());
         assertEquals("Rex", reponse.nomAnimal());
@@ -100,7 +100,7 @@ class VisiteServiceTest {
     void creer_creneauIntrouvable_lance404() {
         when(creneauRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> service.creer(requete()));
+        assertThrows(ResourceNotFoundException.class, () -> service.creer("user-1", requete()));
         verifyNoInteractions(animalGateway, eventPublisher);
     }
 
@@ -109,7 +109,7 @@ class VisiteServiceTest {
         Creneau c = creneau(LocalDateTime.now().plusDays(3), 2, 0);
         when(creneauRepository.findById(1L)).thenReturn(Optional.of(c));
 
-        assertThrows(ConflictException.class, () -> service.creer(requete()));
+        assertThrows(ConflictException.class, () -> service.creer("user-1", requete()));
         verifyNoInteractions(animalGateway, eventPublisher);
         verify(visiteRepository, never()).save(any());
     }
@@ -120,7 +120,7 @@ class VisiteServiceTest {
         when(creneauRepository.findById(1L)).thenReturn(Optional.of(c));
         when(animalGateway.getAnimal(1L)).thenReturn(new AnimalDto(1L, "Rex", "CHIEN", "ADOPTE"));
 
-        assertThrows(ConflictException.class, () -> service.creer(requete()));
+        assertThrows(ConflictException.class, () -> service.creer("user-1", requete()));
         assertEquals(2, c.getPlacesRestantes());
         verify(visiteRepository, never()).save(any());
         verifyNoInteractions(eventPublisher);

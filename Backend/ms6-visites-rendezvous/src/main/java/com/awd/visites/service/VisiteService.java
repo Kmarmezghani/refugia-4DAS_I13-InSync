@@ -35,7 +35,7 @@ public class VisiteService {
     private final EventPublisher eventPublisher;
 
     @Transactional
-    public VisiteResponse creer(VisiteRequest request) {
+    public VisiteResponse creer(String visiteurId, VisiteRequest request) {
         Creneau creneau = creneauRepository.findById(request.creneauId())
                 .orElseThrow(() -> new ResourceNotFoundException("Ce créneau n'existe plus"));
         if (creneau.getPlacesRestantes() <= 0) {
@@ -52,10 +52,10 @@ public class VisiteService {
         creneauRepository.save(creneau);
         creneauRepository.flush();   // detecte tout de suite un conflit de version, avant de publier l'evenement
 
-        Visite visite = mapper.toEntity(request);
+        Visite visite = mapper.toEntity(visiteurId, request);
         visite.setNomAnimal(animal.nom());
         visite.setEspece(animal.espece());
-        visite.setVisiteurEmail(EmailConnecte.pour(request.visiteurId()));
+        visite.setVisiteurEmail(EmailConnecte.pour(visiteurId));
         Visite enregistree = visiteRepository.save(visite);
 
         // Événement asynchrone : VisiteCréée

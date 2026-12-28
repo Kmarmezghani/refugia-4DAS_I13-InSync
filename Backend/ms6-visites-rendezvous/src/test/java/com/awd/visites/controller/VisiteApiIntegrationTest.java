@@ -114,10 +114,11 @@ class VisiteApiIntegrationTest {
                 .build());
     }
 
-    private String jsonVisite(String visiteurId, long animalId, long creneauId) {
+    // Pas de visiteurId dans le corps : le visiteur est le compte connecte (jeton).
+    private String jsonVisite(long animalId, long creneauId) {
         return """
-                {"visiteurId": "%s", "animalId": %d, "creneauId": %d}
-                """.formatted(visiteurId, animalId, creneauId);
+                {"animalId": %d, "creneauId": %d}
+                """.formatted(animalId, creneauId);
     }
 
     // ---------- acces public et securite ----------
@@ -148,7 +149,7 @@ class VisiteApiIntegrationTest {
 
         mockMvc.perform(post("/api/visites")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonVisite("user-1", 1, c.getId())))
+                        .content(jsonVisite(1, c.getId())))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -192,17 +193,25 @@ class VisiteApiIntegrationTest {
     @Test
     void sInscrireAUnEvenement_parLePersonnel_403() throws Exception {
         mockMvc.perform(post("/api/evenements/1/inscriptions").with(personnel())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"participantId\": \"staff-1\"}"))
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void sInscrireAUnEvenement_aLaPlaceDunAutre_403() throws Exception {
-        mockMvc.perform(post("/api/evenements/1/inscriptions").with(client("user-1"))
+    void sInscrireAUnEvenement_leParticipantVientDuJeton_pasDuCorps() throws Exception {
+        Evenement e = evenement();
+        // Meme si le corps contient un autre participantId, il est ignore : c'est le compte connecte qui s'inscrit.
+        mockMvc.perform(post("/api/evenements/" + e.getId() + "/inscriptions").with(client("user-1"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"participantId\": \"user-2\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.participantId").value("user-1"));
+    }
+
+    @Test
+    void sInscrireAUnEvenement_sansJeton_401() throws Exception {
+        mockMvc.perform(post("/api/evenements/1/inscriptions"))
+                .andExpect(status().isUnauthorized());
     }
 
     // ---------- annulation d'un evenement : ADMIN seulement ----------
@@ -257,7 +266,7 @@ class VisiteApiIntegrationTest {
         mockMvc.perform(post("/api/visites")
                         .with(client("user-1"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonVisite("user-1", 1, c.getId())))
+                        .content(jsonVisite(1, c.getId())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.visiteurId").value("user-1"))
                 .andExpect(jsonPath("$.statut").value("CONFIRMEE"))
@@ -266,27 +275,27 @@ class VisiteApiIntegrationTest {
     }
 
     @Test
-    void reserverUneVisite_sansVisiteurId_prendLeCompteConnecte_201() throws Exception {
+    void reserverUneVisite_visiteurIdDuCorpsIgnore_leJetonFaitFoi_201() throws Exception {
         Creneau c = creneau(LocalDateTime.now().plusDays(3));
 
         mockMvc.perform(post("/api/visites")
                         .with(client("user-1"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"animalId": 1, "creneauId": %d}
+                                {"visiteurId": "user-2", "animalId": 1, "creneauId": %d}
                                 """.formatted(c.getId())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.visiteurId").value("user-1"));
     }
 
     @Test
-    void reserverUneVisite_pourUnAutreUtilisateur_403() throws Exception {
+    void reserverUneVisite_parLePersonnel_403() throws Exception {
         Creneau c = creneau(LocalDateTime.now().plusDays(3));
 
         mockMvc.perform(post("/api/visites")
-                        .with(client("user-1"))
+                        .with(personnel())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonVisite("user-2", 1, c.getId())))
+                        .content(jsonVisite(1, c.getId())))
                 .andExpect(status().isForbidden());
     }
 
@@ -297,7 +306,7 @@ class VisiteApiIntegrationTest {
         mockMvc.perform(post("/api/visites")
                         .with(client("user-1"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonVisite("user-1", 2, c.getId())))
+                        .content(jsonVisite(2, c.getId())))
                 .andExpect(status().isConflict());
     }
 
@@ -306,7 +315,7 @@ class VisiteApiIntegrationTest {
         mockMvc.perform(post("/api/visites")
                         .with(client("user-1"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonVisite("user-1", 1, 999999)))
+                        .content(jsonVisite(1, 999999)))
                 .andExpect(status().isNotFound());
     }
 
@@ -323,6 +332,18 @@ class VisiteApiIntegrationTest {
 
         mockMvc.perform(get("/api/visites").param("visiteurId", "user-1").with(client("user-2")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listerLesVisites_client_sansParametre_neVoitQueLesSiennes() throws Exception {
+        Creneau c = creneau(LocalDateTime.now().plusDays(3));
+        visite("user-1", c);
+        visite("user-2", c);
+
+        mockMvc.perform(get("/api/visites").with(client("user-1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].visiteurId").value("user-1"));
     }
 
     // ---------- annulation et regle des 24 h ----------
