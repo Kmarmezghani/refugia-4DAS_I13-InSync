@@ -40,6 +40,11 @@ public class Evenement {
     @Column(nullable = false)
     private StatutEvenement statut;
 
+    // Verrou optimiste : si deux requetes modifient les places en meme temps, la seconde echoue (409).
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long version;
+
     @PrePersist
     void avantCreation() {
         if (statut == null) statut = StatutEvenement.PLANIFIE;

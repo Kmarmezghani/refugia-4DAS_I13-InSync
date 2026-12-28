@@ -92,6 +92,7 @@ class VisiteServiceTest {
         assertEquals("CHIEN", reponse.espece());
         assertEquals("user-1", reponse.visiteurId());
         assertEquals(1, c.getPlacesRestantes());
+        verify(creneauRepository).flush();   // conflit de version detecte avant la publication
         verify(eventPublisher).publier(eq("visite.creee"), eq("VisiteCréée"), any());
     }
 

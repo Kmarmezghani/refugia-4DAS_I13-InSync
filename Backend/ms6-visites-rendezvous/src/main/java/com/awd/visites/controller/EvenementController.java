@@ -40,8 +40,9 @@ public class EvenementController {
         return inscriptionService.listerPourParticipant(authentication.getName());
     }
 
+    // Seul l'administrateur annule un evenement (le personnel peut le creer, pas l'annuler).
     @PatchMapping("/{id}/annuler")
-    @PreAuthorize("hasRole('PERSONNEL')")
+    @PreAuthorize("hasRole('ADMIN')")
     public EvenementResponse annuler(@PathVariable Long id) {
         return evenementService.annuler(id);
     }
