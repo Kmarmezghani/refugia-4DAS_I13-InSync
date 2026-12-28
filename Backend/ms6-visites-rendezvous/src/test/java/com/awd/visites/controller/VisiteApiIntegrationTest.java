@@ -3,10 +3,14 @@ package com.awd.visites.controller;
 import com.awd.visites.client.AnimalClient;
 import com.awd.visites.client.AnimalDto;
 import com.awd.visites.entity.Creneau;
+import com.awd.visites.entity.Evenement;
+import com.awd.visites.entity.StatutEvenement;
+import com.awd.visites.entity.TypeEvenement;
 import com.awd.visites.entity.StatutVisite;
 import com.awd.visites.entity.Visite;
 import com.awd.visites.event.EventPublisher;
 import com.awd.visites.repository.CreneauRepository;
+import com.awd.visites.repository.EvenementRepository;
 import com.awd.visites.repository.VisiteRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +45,7 @@ class VisiteApiIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private CreneauRepository creneauRepository;
     @Autowired private VisiteRepository visiteRepository;
+    @Autowired private EvenementRepository evenementRepository;
 
     @MockitoBean private JwtDecoder jwtDecoder;
     @MockitoBean private AnimalClient animalClient;
@@ -56,6 +61,7 @@ class VisiteApiIntegrationTest {
     void nettoyer() {
         visiteRepository.deleteAll();
         creneauRepository.deleteAll();
+        evenementRepository.deleteAll();
     }
 
     // ---------- outils ----------
@@ -67,6 +73,24 @@ class VisiteApiIntegrationTest {
 
     private static RequestPostProcessor personnel() {
         return jwt().jwt(j -> j.subject("staff-1")).authorities(new SimpleGrantedAuthority("ROLE_PERSONNEL"));
+    }
+
+    /** Un administrateur : dans Keycloak, ADMIN est un role composite qui contient PERSONNEL. */
+    private static RequestPostProcessor admin() {
+        return jwt().jwt(j -> j.subject("admin-1"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_PERSONNEL"));
+    }
+
+    private Evenement evenement() {
+        return evenementRepository.save(Evenement.builder()
+                .titre("Journee adoption")
+                .type(TypeEvenement.JOURNEE_ADOPTION)
+                .date(LocalDateTime.now().plusDays(10))
+                .lieu("Refuge")
+                .capacite(20)
+                .placesRestantes(20)
+                .statut(StatutEvenement.PLANIFIE)
+                .build());
     }
 
     private Creneau creneau(LocalDateTime debut) {
@@ -179,6 +203,36 @@ class VisiteApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"participantId\": \"user-2\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    // ---------- annulation d'un evenement : ADMIN seulement ----------
+
+    @Test
+    void annulerUnEvenement_admin_200() throws Exception {
+        Evenement e = evenement();
+        mockMvc.perform(patch("/api/evenements/" + e.getId() + "/annuler").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("ANNULE"));
+    }
+
+    @Test
+    void annulerUnEvenement_personnel_403() throws Exception {
+        Evenement e = evenement();
+        mockMvc.perform(patch("/api/evenements/" + e.getId() + "/annuler").with(personnel()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void annulerUnEvenement_client_403() throws Exception {
+        Evenement e = evenement();
+        mockMvc.perform(patch("/api/evenements/" + e.getId() + "/annuler").with(client("user-1")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void annulerUnEvenement_sansToken_401() throws Exception {
+        mockMvc.perform(patch("/api/evenements/1/annuler"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -50,6 +50,7 @@ public class VisiteService {
 
         creneau.reserverPlace();
         creneauRepository.save(creneau);
+        creneauRepository.flush();   // detecte tout de suite un conflit de version, avant de publier l'evenement
 
         Visite visite = mapper.toEntity(request);
         visite.setNomAnimal(animal.nom());
@@ -99,6 +100,7 @@ public class VisiteService {
         creneauRepository.findById(visite.getCreneauId()).ifPresent(creneau -> {
             creneau.libererPlace();
             creneauRepository.save(creneau);
+            creneauRepository.flush();
         });
 
         // Événement asynchrone : VisiteAnnulée
@@ -128,6 +130,7 @@ public class VisiteService {
                 visiteRepository.save(visite);
                 creneau.libererPlace();
                 creneauRepository.save(creneau);
+                creneauRepository.flush();
 
                 eventPublisher.publier("visite.annulee", "VisiteAnnulée", DonneesVisite.annulee(visite, motif));
             });

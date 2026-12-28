@@ -1,6 +1,7 @@
 // Page « Gestion des visites » (MS6, personnel) : créneaux, visites réservées, événements.
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client.js'
+import { useAuth } from '../../auth/AuthContext.jsx'
 import Message from '../../components/Message.jsx'
 import { ESPECES } from '../ms1-animaux/constantes.js'
 import { debutCreneau, heureFr, jourFr, STATUTS_VISITE, TYPES_EVENEMENT } from './constantes.js'
@@ -296,6 +297,8 @@ function GestionReservations() {
 // ---------- Événements ----------
 
 function GestionEvenements() {
+    const { aLeRole } = useAuth()
+    const estAdmin = aLeRole('ADMIN')   // seul l'administrateur annule un événement
     const [evenements, setEvenements] = useState([])
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState('')
@@ -408,7 +411,7 @@ function GestionEvenements() {
                                 <button className="bouton discret" onClick={() => setOuvert(ouvert === e.id ? null : e.id)} aria-expanded={ouvert === e.id}>
                                     {ouvert === e.id ? 'Masquer les inscrits' : 'Voir les inscrits'}
                                 </button>
-                                {e.statut !== 'ANNULE' && (
+                                {estAdmin && e.statut !== 'ANNULE' && (
                                     <button className="bouton discret" onClick={() => annuler(e.id)}>Annuler l'événement</button>
                                 )}
                             </div>

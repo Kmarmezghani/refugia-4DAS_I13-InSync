@@ -34,6 +34,11 @@ public class Creneau {
     @Column(nullable = false)
     private int placesRestantes;
 
+    // Verrou optimiste : si deux requetes modifient les places en meme temps, la seconde echoue (409).
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long version;
+
     public void reserverPlace() {
         if (placesRestantes > 0) {
             placesRestantes--;

@@ -1,0 +1,560 @@
+{
+  "info": {
+    "name": "Refugia - MS6 Visites et rendez-vous",
+    "description": "Collection de test de MS6 via la Gateway. Aucun secret dans ce fichier : renseigner les variables dans Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0 - Token",
+      "item": [
+        {
+          "name": "Obtenir un token (compte de test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('token', j.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{gatewaySecret}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{username}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/realms/RefugiaKeycloack/protocol/openid-connect/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "realms",
+                "RefugiaKeycloack",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "Remplir les variables gatewaySecret, username et password dans Postman (jamais dans le fichier). Le Gateway relaie cette adresse vers Keycloak. Le token est range dans la variable token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Creneaux",
+      "item": [
+        {
+          "name": "Lister les creneaux (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/creneaux?date=2027-01-15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "creneaux"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2027-01-15"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Lire un creneau",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/creneaux/{{creneauId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "creneaux",
+                "{{creneauId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Creer un creneau (PERSONNEL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/creneaux",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "creneaux"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2027-01-15\",\n  \"heureDebut\": \"10:00:00\",\n  \"heureFin\": \"10:30:00\",\n  \"capacite\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Creer des creneaux en lot (PERSONNEL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/creneaux/lot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "creneaux",
+                "lot"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2027-01-15\",\n  \"heureDebut\": \"09:00:00\",\n  \"heureFin\": \"12:00:00\",\n  \"dureeMinutes\": 30,\n  \"capacite\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Modifier un creneau (PERSONNEL)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/creneaux/{{creneauId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "creneaux",
+                "{{creneauId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2027-01-15\",\n  \"heureDebut\": \"10:00:00\",\n  \"heureFin\": \"10:30:00\",\n  \"capacite\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Supprimer un creneau (PERSONNEL)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/creneaux/{{creneauId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "creneaux",
+                "{{creneauId}}"
+              ]
+            },
+            "description": "Annule aussi les visites confirmees de ce creneau."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Visites",
+      "item": [
+        {
+          "name": "Reserver une visite (CLIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites"
+              ]
+            },
+            "description": "visiteurId = sub du token. 409 si creneau complet ou animal non DISPONIBLE ; 503 si MS1 est arrete.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visiteurId\": \"{{visiteurId}}\",\n  \"animalId\": 1,\n  \"creneauId\": \"{{creneauId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister mes visites",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites?visiteurId={{visiteurId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites"
+              ],
+              "query": [
+                {
+                  "key": "visiteurId",
+                  "value": "{{visiteurId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Annuler une visite",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/{{visiteId}}?motif=empeche",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "{{visiteId}}"
+              ],
+              "query": [
+                {
+                  "key": "motif",
+                  "value": "empeche"
+                }
+              ]
+            },
+            "description": "Un client ne peut plus annuler moins de 24 h avant la visite (409). Le personnel n'a pas cette limite."
+          }
+        },
+        {
+          "name": "Marquer une visite effectuee (PERSONNEL)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/visites/{{visiteId}}/effectuee",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "visites",
+                "{{visiteId}}",
+                "effectuee"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Evenements",
+      "item": [
+        {
+          "name": "Lister les evenements a venir (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements?aVenir=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements"
+              ],
+              "query": [
+                {
+                  "key": "aVenir",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Creer un evenement (PERSONNEL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Journee adoption\",\n  \"type\": \"JOURNEE_ADOPTION\",\n  \"description\": \"Portes ouvertes\",\n  \"date\": \"2027-02-06T10:00:00\",\n  \"lieu\": \"Refuge\",\n  \"capacite\": 20\n}"
+            }
+          }
+        },
+        {
+          "name": "Annuler un evenement (ADMIN seulement)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements/{{evenementId}}/annuler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements",
+                "{{evenementId}}",
+                "annuler"
+              ]
+            },
+            "description": "PERSONNEL et CLIENT recoivent 403."
+          }
+        },
+        {
+          "name": "Mes inscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements/mes-inscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements",
+                "mes-inscriptions"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "S'inscrire a un evenement (CLIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements/{{evenementId}}/inscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements",
+                "{{evenementId}}",
+                "inscriptions"
+              ]
+            },
+            "description": "Liste d'attente automatique si l'evenement est complet.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"participantId\": \"{{visiteurId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister les inscrits (PERSONNEL)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements/{{evenementId}}/inscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements",
+                "{{evenementId}}",
+                "inscriptions"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Se desinscrire",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/evenements/{{evenementId}}/inscriptions/{{inscriptionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "evenements",
+                "{{evenementId}}",
+                "inscriptions",
+                "{{inscriptionId}}"
+              ]
+            },
+            "description": "Promeut le premier de la liste d'attente."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "gatewaySecret",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "visiteurId",
+      "value": ""
+    },
+    {
+      "key": "creneauId",
+      "value": "1"
+    },
+    {
+      "key": "visiteId",
+      "value": "1"
+    },
+    {
+      "key": "evenementId",
+      "value": "1"
+    },
+    {
+      "key": "inscriptionId",
+      "value": "1"
+    }
+  ]
+}
